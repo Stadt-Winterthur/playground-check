@@ -150,3 +150,18 @@ img.device-map-image{min-width:0}
 .defect-photo-add-label{display:inline-flex!important;position:relative;overflow:hidden;align-items:center;gap:.35rem;border:1px solid var(--line);border-radius:9px;padding:.55rem .85rem;background:#fff;cursor:pointer;width:max-content;max-width:100%;min-height:44px;font-weight:600}
 .defect-photo-add-label:hover,.defect-photo-add-label:focus-within{background:#eaf1fa;border-color:#5179a8}
 .defect-photo-add-label:has(input:disabled){opacity:.5;cursor:not-allowed}
+
+/* Single native modal, shared across the application. Inline errors remain as
+   an accessible fallback and as a reminder after closing the dialog. */
+/* Mobile-first viewport bounds, including asymmetric display cutouts. */
+.app-error-dialog{--dialog-top:max(.75rem,env(safe-area-inset-top,0px));--dialog-bottom:max(.75rem,env(safe-area-inset-bottom,0px));--dialog-left:max(.75rem,env(safe-area-inset-left,0px));--dialog-right:max(.75rem,env(safe-area-inset-right,0px));box-sizing:border-box;position:fixed;inset:var(--dialog-top) var(--dialog-right) var(--dialog-bottom) var(--dialog-left);margin:auto;width:calc(100% - var(--dialog-left) - var(--dialog-right));max-width:460px;max-height:calc(100% - var(--dialog-top) - var(--dialog-bottom));max-height:calc(100dvh - var(--dialog-top) - var(--dialog-bottom));overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:16px;padding:1rem;background:#fff;color:var(--city-ink);box-shadow:0 20px 60px #172a3a40;overflow-wrap:anywhere}
+@media(max-width:360px){.app-error-dialog{padding:.75rem}}
+.app-error-dialog::backdrop{background:#172a3a80}
+.app-error-dialog-heading{display:flex;align-items:center;gap:.75rem}
+.app-error-dialog-heading .ui-icon{flex:none;width:28px;height:28px;color:#b42318}
+.app-error-dialog-heading h2{font-size:1.2rem;line-height:1.35;margin:0}
+.app-error-dialog p{margin:.9rem 0;line-height:1.5}
+.app-error-dialog .app-error-guidance{font-size:.94rem;color:#526575}
+.app-error-dialog-actions{display:flex;justify-content:flex-end;margin-top:1.25rem}
+.app-error-dialog-actions .primary-button{box-sizing:border-box;width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
+@media(min-width:600px){.app-error-dialog{padding:1.5rem}.app-error-dialog-actions .primary-button{width:auto}}

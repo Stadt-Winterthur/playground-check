@@ -31,13 +31,28 @@
     userAgent: navigator.userAgent
   });
   const request = async (endpoint, method, body) => {
-    const response = await fetch(prefix + endpoint, {
-      method, credentials: 'same-origin', cache: 'no-store',
-      headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
-    });
-    if (!response.ok) throw new Error(t("Serverfehler (") + response.status + ')');
-    const result = await response.json();
-    if (result.errorMessage) throw new Error(t("Vorgang serverseitig abgelehnt."));
+    const errors = window.spkErrorDialog;
+    let response;
+    try {
+      response = await fetch(prefix + endpoint, {
+        method, credentials: 'same-origin', cache: 'no-store',
+        headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body)
+      });
+    } catch (error) {
+      errors?.show(errors.communication(), errors.uncertain());
+      throw error;
+    }
+    if (!response.ok) {
+      errors?.responseError('', response.status, '', errors.uncertain());
+      throw new Error(t("Serverfehler (") + response.status + ')');
+    }
+    let result;
+    try { result = await response.json(); }
+    catch (error) { errors?.show(t("Vorgang serverseitig abgelehnt."), errors.uncertain()); throw error; }
+    if (result.errorMessage) {
+      errors?.show(t("Vorgang serverseitig abgelehnt."));
+      throw new Error(t("Vorgang serverseitig abgelehnt."));
+    }
   };
   const refresh = async () => {
     if (!supported) { notice(t("Push wird von diesem Browser nicht unterstützt.")); return; }

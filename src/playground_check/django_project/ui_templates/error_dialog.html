@@ -1,0 +1,11 @@
+<dialog id="app-error-dialog" class="app-error-dialog" aria-labelledby="app-error-title" aria-describedby="app-error-message app-error-guidance">
+  <div class="app-error-dialog-heading">
+    {% include "icon.html" with name="triangle-alert" %}
+    <h2 id="app-error-title">{% tr "Aktion nicht abgeschlossen" %}</h2>
+  </div>
+  <p id="app-error-message"></p>
+  <p id="app-error-guidance" class="app-error-guidance"></p>
+  <div class="app-error-dialog-actions">
+    <button type="button" class="primary-button" data-error-close autofocus>{% tr "Schliessen" %}</button>
+  </div>
+</dialog>

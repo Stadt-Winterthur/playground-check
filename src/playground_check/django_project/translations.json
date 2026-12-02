@@ -553,7 +553,12 @@
     "Passwort wiederholen": "Répéter le mot de passe",
     "Passwort speichern": "Enregistrer le mot de passe",
     "Bearbeitet werden Kontodaten einschliesslich Passwort-Hash, Rolle und Zuständigkeit, namentliche Kontroll- und Zuweisungshistorien, Zeitpunkte, Bemerkungen, Fotos und Dokumente. Bei einer Registrierung wird zunächst ein inaktives Konto angelegt, das vor dem Zugriff administrativ freigeschaltet werden muss. Für Registrierung und Passwortwiederherstellung werden zeitlich begrenzte E-Mail-Links verwendet. Technische Zugriffsdaten, etwa IP-Adresse, Zeitpunkt und Fehlerangaben, können für Betrieb und Sicherheit protokolliert werden.": "Sont traités les données de compte, dont le hachage du mot de passe, le rôle et la responsabilité, les historiques nominatifs des contrôles et attributions, les dates, remarques, photos et documents. Lors de l’inscription, un compte inactif est créé et doit être approuvé par un administrateur avant tout accès. L’inscription et la récupération du mot de passe utilisent des liens par e-mail à durée limitée. Des données techniques d’accès, telles que l’adresse IP, la date et les erreurs, peuvent être journalisées pour l’exploitation et la sécurité.",
-    "Freischaltung ausstehend": "En attente de validation"
+    "Freischaltung ausstehend": "En attente de validation",
+    "Schliessen": "Fermer",
+    "Die Verbindung zum Server ist unterbrochen.": "La connexion au serveur est interrompue.",
+    "Ob die Aktion abgeschlossen wurde, ist unklar. Bitte prüfen Sie den aktuellen Stand, bevor Sie die Aktion wiederholen.": "Il est impossible de savoir si l’action a abouti. Vérifiez l’état actuel avant de la répéter.",
+    "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.": "Votre session a expiré. Veuillez vous reconnecter.",
+    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "Le serveur ne répond pas à temps. Veuillez réessayer plus tard."
   },
   "it": {
     "Allgemeine Inspektionskriterien": "Criteri generali di ispezione",
@@ -1109,7 +1114,12 @@
     "Passwort wiederholen": "Ripeti la password",
     "Passwort speichern": "Salva password",
     "Bearbeitet werden Kontodaten einschliesslich Passwort-Hash, Rolle und Zuständigkeit, namentliche Kontroll- und Zuweisungshistorien, Zeitpunkte, Bemerkungen, Fotos und Dokumente. Bei einer Registrierung wird zunächst ein inaktives Konto angelegt, das vor dem Zugriff administrativ freigeschaltet werden muss. Für Registrierung und Passwortwiederherstellung werden zeitlich begrenzte E-Mail-Links verwendet. Technische Zugriffsdaten, etwa IP-Adresse, Zeitpunkt und Fehlerangaben, können für Betrieb und Sicherheit protokolliert werden.": "Vengono trattati dati dell’account, inclusi hash della password, ruolo e competenza, cronologie nominative di controlli e assegnazioni, date, osservazioni, foto e documenti. Durante la registrazione viene creato un account inattivo che deve essere approvato da un amministratore prima di poter accedere. La registrazione e il recupero della password utilizzano link e-mail a tempo limitato. Dati tecnici di accesso, come indirizzo IP, data ed errori, possono essere registrati per la gestione e la sicurezza.",
-    "Freischaltung ausstehend": "In attesa di approvazione"
+    "Freischaltung ausstehend": "In attesa di approvazione",
+    "Schliessen": "Chiudere",
+    "Die Verbindung zum Server ist unterbrochen.": "La connessione al server è interrotta.",
+    "Ob die Aktion abgeschlossen wurde, ist unklar. Bitte prüfen Sie den aktuellen Stand, bevor Sie die Aktion wiederholen.": "Non è chiaro se l’operazione sia stata completata. Verifichi lo stato attuale prima di ripeterla.",
+    "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.": "La sessione è scaduta. Effettui nuovamente l’accesso.",
+    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "Il server non risponde in tempo. Riprovi più tardi."
   },
   "rm": {
     "Allgemeine Inspektionskriterien": "Criteris generals d’inspecziun",
@@ -1665,7 +1675,12 @@
     "Passwort wiederholen": "Repeter il pled-clav",
     "Passwort speichern": "Memorisar il pled-clav",
     "Bearbeitet werden Kontodaten einschliesslich Passwort-Hash, Rolle und Zuständigkeit, namentliche Kontroll- und Zuweisungshistorien, Zeitpunkte, Bemerkungen, Fotos und Dokumente. Bei einer Registrierung wird zunächst ein inaktives Konto angelegt, das vor dem Zugriff administrativ freigeschaltet werden muss. Für Registrierung und Passwortwiederherstellung werden zeitlich begrenzte E-Mail-Links verwendet. Technische Zugriffsdaten, etwa IP-Adresse, Zeitpunkt und Fehlerangaben, können für Betrieb und Sicherheit protokolliert werden.": "Elavuradas vegnan datas dal conto inclusiv il hash dal pled-clav, la rolla e la responsabladad, istorgias nominalas da controllas ed attribuziuns, temps, remartgas, fotografias e documents. Tar la registraziun vegn creà in conto inactiv che sto vegnir approvà dad in administratur avant l’access. Per la registraziun e la recuperaziun dal pled-clav vegnan utilisadas colliaziuns per e-mail cun valita limitada. Datas tecnicas d’access, sco l’adressa IP, il temp ed indicaziuns da sbagls, pon vegnir protocolladas per la gestiun e la segirezza.",
-    "Freischaltung ausstehend": "Spetga sin l’approvaziun"
+    "Freischaltung ausstehend": "Spetga sin l’approvaziun",
+    "Schliessen": "Serrar",
+    "Die Verbindung zum Server ist unterbrochen.": "La connexiun cun il server è interrutta.",
+    "Ob die Aktion abgeschlossen wurde, ist unklar. Bitte prüfen Sie den aktuellen Stand, bevor Sie die Aktion wiederholen.": "I n’è betg cler sche l’acziun è terminada. Verifitgai il stadi actual avant da repeter l’acziun.",
+    "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.": "Vossa sesida è scrudada. As annunziai danovamain.",
+    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "Il server na respunda betg ad uras. Empruvai pli tard anc ina giada."
   },
   "en": {
     "Allgemeine Inspektionskriterien": "General inspection criteria",
@@ -2221,7 +2236,12 @@
     "Passwort wiederholen": "Repeat password",
     "Passwort speichern": "Save password",
     "Bearbeitet werden Kontodaten einschliesslich Passwort-Hash, Rolle und Zuständigkeit, namentliche Kontroll- und Zuweisungshistorien, Zeitpunkte, Bemerkungen, Fotos und Dokumente. Bei einer Registrierung wird zunächst ein inaktives Konto angelegt, das vor dem Zugriff administrativ freigeschaltet werden muss. Für Registrierung und Passwortwiederherstellung werden zeitlich begrenzte E-Mail-Links verwendet. Technische Zugriffsdaten, etwa IP-Adresse, Zeitpunkt und Fehlerangaben, können für Betrieb und Sicherheit protokolliert werden.": "Account data including password hashes, roles and responsibilities, named inspection and assignment histories, timestamps, notes, photos and documents are processed. Registration creates an inactive account that must be approved by an administrator before access. Registration and password recovery use time-limited email links. Technical access data, such as IP address, time and error details, may be logged for operations and security.",
-    "Freischaltung ausstehend": "Awaiting approval"
+    "Freischaltung ausstehend": "Awaiting approval",
+    "Schliessen": "Close",
+    "Die Verbindung zum Server ist unterbrochen.": "The connection to the server has been interrupted.",
+    "Ob die Aktion abgeschlossen wurde, ist unklar. Bitte prüfen Sie den aktuellen Stand, bevor Sie die Aktion wiederholen.": "It is unclear whether the action was completed. Check the current state before repeating the action.",
+    "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.": "Your session has expired. Please sign in again.",
+    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "The server did not respond in time. Please try again later."
   },
   "js_keys": [
     "Aktivierung fehlgeschlagen.",
@@ -2258,6 +2278,13 @@
     "Der Wert muss mindestens {min} sein.",
     "Der Wert darf höchstens {max} sein.",
     "Bitte verwenden Sie höchstens {max} Zeichen.",
-    "Bitte prüfen Sie das Format Ihrer Eingabe."
+    "Bitte prüfen Sie das Format Ihrer Eingabe.",
+    "Schliessen",
+    "Die Verbindung zum Server ist unterbrochen.",
+    "Ob die Aktion abgeschlossen wurde, ist unklar. Bitte prüfen Sie den aktuellen Stand, bevor Sie die Aktion wiederholen.",
+    "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.",
+    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.",
+    "Ein technischer Fehler ist aufgetreten. Bitte versuchen Sie es später erneut.",
+    "Keine Berechtigung."
   ]
 }

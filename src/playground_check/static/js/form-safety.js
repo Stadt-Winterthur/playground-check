@@ -18,6 +18,7 @@
   const focusFormError = root => {
     const target = root?.matches?.('.app-form-error') ? root : root?.querySelector?.('.app-form-error');
     if (target && target.isConnected && !target.hasAttribute('hidden')) {
+      if (window.spkErrorDialog?.fromElement(target)) return;
       target.focus({preventScroll: true});
       target.scrollIntoView({block: 'nearest', behavior: 'instant'});
     }

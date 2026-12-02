@@ -7,6 +7,7 @@
 {% if local_htmx_available %}<script defer src="{{ prefix }}/static/vendor/htmx.min.js"></script>{% endif %}
 {% ui_messages %}
 <script defer src="{{ prefix }}/static/js/i18n.js"></script>
+<script defer src="{{ prefix }}/static/js/error-dialog.js"></script>
 <script defer src="{{ prefix }}/static/js/form-safety.js"></script>
 {% if service_worker_enabled %}<script defer src="{{ prefix }}/static/js/pwa-register.js" data-worker-url="{{ prefix }}/static/sw.js" data-worker-scope="{{ prefix }}/"></script>{% endif %}
 </head><body data-user-fid="{{ user.fid }}" class="{% if private %}authenticated{% else %}anonymous{% endif %}">
@@ -36,4 +37,5 @@
 <a href="{{ prefix }}/assigned/?mode=inspection" {% if active_nav == 'inspections' %}aria-current="page"{% endif %}>{% include "icon.html" with name="clipboard-check" %}<span>{% tr "Inspektion" %}</span></a>
 <a href="{{ prefix }}/defects/" {% if active_nav == 'defects' %}aria-current="page"{% endif %}>{% include "icon.html" with name="triangle-alert" %}<span>{% tr "Mängel" %}</span></a>
 </nav>{% endif %}
+{% include "error_dialog.html" %}
 </body></html>
