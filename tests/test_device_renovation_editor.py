@@ -1,4 +1,4 @@
-"""Renovation editor: business-year validation and saved form response."""
+"""Renovation editor: business-year validation and Post/Redirect/Get response."""
 import os
 import unittest
 from contextlib import ExitStack
@@ -54,12 +54,24 @@ class RenovationEditorTests(unittest.TestCase):
         self.assertEqual(response.status_code, 400)
         self.write.assert_not_called()
 
-    def test_current_future_and_empty_year_save_to_same_form(self):
+    def test_current_future_and_empty_year_redirect_to_get(self):
         for year, expected in [('2032', 2032), ('2033', 2033), ('', None)]:
             with self.subTest(year=year):
                 response = self.post(year)
-                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response.status_code, 303)
+                self.assertEqual(response['Location'], '/stadtgruen/spielplatzkontrolle/device/edit/?fid=42&saved=1')
+                self.assertEqual(response['Cache-Control'], 'no-store')
                 self.write.assert_called_with(self.db, expected, 2, 'Ersatz vorsehen', 42)
+                writes = self.write.call_count
+                props = {'recommendedYearOfRenovation': expected, 'renovationType': 2,
+                         'commentRecommendedYearOfRenovation': 'Ersatz vorsehen'}
+                with patch('playground_check.domain_support.playground_by_device_data',
+                           return_value={'playdevices': [{'properties': props}]}):
+                    response = workflows.device_editor(self.factory.get(
+                        '/device/edit/', {'fid': '42', 'saved': '1'},
+                        SCRIPT_NAME='/stadtgruen/spielplatzkontrolle'))
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(self.write.call_count, writes)
                 html = response.content.decode()
                 self.assertIn('Sanierungsangaben bearbeiten', html)
                 self.assertIn('>gespeichert</p>', html)

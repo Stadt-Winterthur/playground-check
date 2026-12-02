@@ -268,13 +268,13 @@ def device_editor(request):
         except Exception:
             LOG.exception('Could not load device renovation values')
             return ui._render(request, 'error.html', {'message': 'Spielgeraet nicht verfuegbar.', 'private': True}, status=404)
-        return _renovation_form(request, user, fid, props)
+        return _renovation_form(request, user, fid, props, saved=source.get('saved') == '1')
     failed = _check_post(request)
     if failed is not None: return failed
     from playground_check.db import connect
     try:
         with connect() as db:
-            values = save_device(db, {
+            save_device(db, {
                 'fid': fid,
                 'recommendedYearOfRenovation': (source.get('recommendedYearOfRenovation') or '').strip(),
                 'renovationType': (source.get('renovationType') or '').strip(),
@@ -292,7 +292,10 @@ def device_editor(request):
         return _renovation_form(request, user, fid, submitted,
                                 form_error='Speichern fehlgeschlagen.', status=503)
 
-    return _renovation_form(request, user, fid, values, saved=True)
+    response = HttpResponse(status=303)
+    response['Location'] = ui._prefix(request) + '/device/edit/?' + urlencode({'fid': fid, 'saved': '1'})
+    response['Cache-Control'] = 'no-store'
+    return response
 
 
 @require_http_methods(['GET', 'POST'])
