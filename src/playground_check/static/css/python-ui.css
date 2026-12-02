@@ -151,8 +151,8 @@ img.device-map-image{min-width:0}
 .defect-photo-add-label:hover,.defect-photo-add-label:focus-within{background:#eaf1fa;border-color:#5179a8}
 .defect-photo-add-label:has(input:disabled){opacity:.5;cursor:not-allowed}
 
-/* Single native modal, shared across the application. Inline errors remain as
-   an accessible fallback and as a reminder after closing the dialog. */
+/* Single native modal. Inline errors remain only as a fallback. */
+.app-form-error[hidden]{display:none!important}
 /* Mobile-first viewport bounds, including asymmetric display cutouts. */
 .app-error-dialog{--dialog-top:max(.75rem,env(safe-area-inset-top,0px));--dialog-bottom:max(.75rem,env(safe-area-inset-bottom,0px));--dialog-left:max(.75rem,env(safe-area-inset-left,0px));--dialog-right:max(.75rem,env(safe-area-inset-right,0px));box-sizing:border-box;position:fixed;inset:var(--dialog-top) var(--dialog-right) var(--dialog-bottom) var(--dialog-left);margin:auto;width:calc(100% - var(--dialog-left) - var(--dialog-right));max-width:460px;max-height:calc(100% - var(--dialog-top) - var(--dialog-bottom));max-height:calc(100dvh - var(--dialog-top) - var(--dialog-bottom));overflow:auto;overscroll-behavior:contain;border:1px solid var(--line);border-radius:16px;padding:1rem;background:#fff;color:var(--city-ink);box-shadow:0 20px 60px #172a3a40;overflow-wrap:anywhere}
 @media(max-width:360px){.app-error-dialog{padding:.75rem}}

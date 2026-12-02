@@ -20,8 +20,8 @@
     message.textContent = text;
     guidance.textContent = help;
     guidance.hidden = !help;
-    dialog.showModal();
-    return true;
+    try { dialog.showModal(); } catch (_) { return false; }
+    return dialog.open;
   };
   const parts = element => ({
     text: element?.querySelector('p:not(.app-error-guidance)')?.textContent.trim(),
@@ -31,10 +31,14 @@
     if (!element || seen.has(element)) return Boolean(element);
     const {text, help} = parts(element);
     if (!text) return false;
-    if (dialog.open) return true;
+    if (dialog.open && (message.textContent !== text || guidance.textContent !== (help || ''))) return false;
     if (show(text, help)) {
       seen.add(element);
-      if (previousFocus === document.body) previousFocus = element;
+      element.hidden = true;
+      if (!previousFocus || previousFocus === document.body || element.contains(previousFocus)) {
+        const form = element.closest('form') || element.parentElement?.querySelector('form');
+        previousFocus = form?.querySelector('input:not([type="hidden"]):not([disabled]), select:not([disabled]), textarea:not([disabled]), button:not([disabled])');
+      }
       return true;
     }
     return false;
