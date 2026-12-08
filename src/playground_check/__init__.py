@@ -1,4 +1,4 @@
 """Spielplatzkontrolle Python monorepo."""
 
-__version__ = "2026.12.2"
+__version__ = "2026.12.3"
 

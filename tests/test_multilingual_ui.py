@@ -5,6 +5,7 @@ from pathlib import Path
 import re
 import unittest
 from unittest.mock import MagicMock, patch
+from uuid import UUID
 
 os.environ.setdefault('PLAYGROUND_SECURITY_KEY', 'test-security-key-at-least-32-characters-long')
 from django.test import Client, RequestFactory
@@ -15,7 +16,8 @@ from playground_check.django_project.localization import (
 )
 
 ROOT = Path(ui.__file__).resolve().parent
-USER = {'fid': 17, 'role': 'inspector', 'mailAddress': 'test@example.org', 'uiLanguage': None}
+USER_UUID = '550e8400-e29b-41d4-a716-446655440000'
+USER = {'uuid': USER_UUID, 'fid': 17, 'role': 'inspector', 'mailAddress': 'test@example.org', 'uiLanguage': None}
 
 class MultilingualUITests(unittest.TestCase):
     def test_regional_languages_and_weighted_preferences(self):
@@ -64,12 +66,12 @@ class MultilingualUITests(unittest.TestCase):
                     page = client.get('/profile/')
                     self.assertNotIn('csrfmiddlewaretoken', page.content.decode())
                     response = client.post('/profile/', {'language': choice,
-                                                         'fid': 999}, SCRIPT_NAME='/spk')
+                                                         'fid': 999, 'uuid': '7c9e6679-7425-40de-944b-e07fc1f90ae7'}, SCRIPT_NAME='/spk')
                 self.assertEqual(response.status_code, 302)
                 self.assertEqual(response['Location'], '/spk/profile/?language_saved=1')
                 query, params = db.__enter__.return_value.execute.call_args.args
-                self.assertEqual(params, (stored, 17))
-                self.assertIn('WHERE fid=%s', query)
+                self.assertEqual(params, (stored, UUID(USER_UUID)))
+                self.assertIn('WHERE uuid=%s', query)
                 self.assertEqual(response.cookies[COOKIE]['path'], '/spk/')
                 if choice:
                     self.assertTrue(response.cookies[COOKIE]['httponly'])
@@ -87,6 +89,16 @@ class MultilingualUITests(unittest.TestCase):
         with patch.object(ui, 'require_user', return_value=(None, object())), patch.object(ui, 'connect', return_value=db):
             self.assertEqual(Client().post('/profile/', {'language': 'en'}).status_code, 401)
         db.__enter__.return_value.execute.assert_not_called()
+
+    def test_language_can_be_saved_before_oracle_fid_assignment(self):
+        db = MagicMock()
+        db.__enter__.return_value.execute.return_value.rowcount = 1
+        with patch.object(ui, 'require_user', return_value=({**USER, 'fid': None}, None)), patch.object(ui, 'connect', return_value=db):
+            response = Client(enforce_csrf_checks=True).post('/profile/', {'language': 'en'})
+        self.assertEqual(response.status_code, 302)
+        query, params = db.__enter__.return_value.execute.call_args.args
+        self.assertIn('WHERE uuid=%s', query)
+        self.assertEqual(params, ('en', UUID(USER_UUID)))
 
     def test_invalid_language_never_writes(self):
         with patch.object(ui, 'require_user', return_value=(USER, None)), patch.object(ui, 'connect') as db:
