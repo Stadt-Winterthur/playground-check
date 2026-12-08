@@ -139,10 +139,7 @@ def _request_link(request, purpose):
                 if not matches:
                     token = _issue(db, email, purpose, _ip_fingerprint(request))
                     if token is not None:
-                        db.execute('''INSERT INTO "wgr_sp_kontrolleur"
-                            (nachname, vorname, e_mail, pwd, rolle, aktiv, is_new)
-                            VALUES (%s, %s, %s, NULL, 'inspector', false, true)''',
-                            (last, first, email))
+                        user_write_repository.register_pending_user(db, last, first, email, None)
                 elif len(matches) == 1 and not matches[0].get('active') and not matches[0].get('pwd'):
                     token = _issue(db, email, purpose, _ip_fingerprint(request))
             elif len(matches) == 1 and matches[0].get('pwd'):

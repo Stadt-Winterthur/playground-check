@@ -50,7 +50,7 @@ def login(request):
                 user["lastName"] = user["lastName"] or "Nachname unbekannt"
                 user["firstName"] = user["firstName"] or "Vorname unbekannt"
                 token = service.issue_token(user)
-                service.session_repository.create_session(db, token, user["fid"])
+                service.session_repository.create_session(db, token, user["uuid"])
                 response = Response.json({"securityTokenString": token, "user": user})
                 response.headers.append(service._auth_cookie(token))
                 return to_http_response(response)

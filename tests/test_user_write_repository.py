@@ -1,5 +1,6 @@
 """Regression checks for the previously inline account write statements."""
 import unittest
+from uuid import UUID
 from playground_check import user_write_repository as repo
 
 
@@ -37,7 +38,11 @@ class UserWriteRepositoryTest(unittest.TestCase):
         sql, params = db.calls[0]
         self.assertIn("'inspector', false, true", sql)
         self.assertNotIn('fid,', sql)
-        self.assertEqual(params, ('Last', 'First', 'a@example.org', 'hash'))
+        self.assertEqual(params[:4], ('Last', 'First', 'a@example.org', 'hash'))
+        self.assertIsInstance(params[4], UUID)
+        self.assertEqual(params[4].version, 4)
+        repo.register_pending_user(db, 'Other', 'User', 'b@example.org', None)
+        self.assertNotEqual(db.calls[1][1][4], params[4])
 
     def test_update_keeps_all_values_and_existing_email(self):
         db = DB()

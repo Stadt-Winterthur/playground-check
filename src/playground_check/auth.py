@@ -61,6 +61,8 @@ def issue_token(user: dict[str, Any]) -> str:
         "nbf": int(now.timestamp()),
         "exp": int((now + timedelta(hours=8)).timestamp()),
     }
+    if user.get("uuid"):
+        payload["sub"] = str(uuid.UUID(str(user["uuid"])))
     header = {"alg": "HS256", "typ": "JWT"}
     unsigned = f"{_b64url(json.dumps(header, separators=(',', ':')).encode())}.{_b64url(json.dumps(payload, separators=(',', ':')).encode())}"
     signature = hmac.new(settings.security_key.encode(), unsigned.encode(), hashlib.sha256).digest()
@@ -82,6 +84,8 @@ def decode_token(token: str) -> dict[str, Any] | None:
         if not isinstance(payload, dict) or not isinstance(payload.get("jti"), str):
             return None
         if re.fullmatch(r"[0-9a-f]{32}", payload["jti"]) is None:
+            return None
+        if "sub" in payload and str(uuid.UUID(payload["sub"])) != payload["sub"]:
             return None
         now = int(time.time())
         if int(payload.get("exp", 0)) <= now or int(payload.get("nbf", 0)) > now:

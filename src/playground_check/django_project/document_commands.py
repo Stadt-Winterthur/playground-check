@@ -18,7 +18,9 @@ from .uploads import is_multipart, multipart_parts, pdf_file, UploadTooLarge
 
 def _authorized(request, role=None, *, read_body=True, **params):
     legacy = to_legacy_request(request, read_body=read_body, **params)
-    _, error = service.require_user(legacy, role)
+    user, error = service.require_user(legacy, role)
+    if user and "fid" in user and user["fid"] is None and error is None:
+        error = Response.text("Konto noch nicht mit Oracle synchronisiert.", 403)
     return legacy, to_http_response(error) if error is not None else None
 
 

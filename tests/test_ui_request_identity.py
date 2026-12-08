@@ -20,7 +20,7 @@ from playground_check.http import Response
 class UIRequestIdentityTests(unittest.TestCase):
     def setUp(self):
         self.factory = RequestFactory()
-        self.user = {'fid': 17, 'mailAddress': 'test@example.invalid',
+        self.user = {'fid': 17, 'uuid': '00000000-0000-4000-8000-000000000017', 'mailAddress': 'test@example.invalid',
                      'firstName': 'Test', 'lastName': 'Person', 'role': 'inspector'}
 
     def test_inspection_decorator_and_view_validate_only_once(self):
@@ -64,12 +64,12 @@ class UIRequestIdentityTests(unittest.TestCase):
 
     def test_next_request_rechecks_session_and_current_database_role(self):
         token = issue_token(self.user)
-        row = {'fid': 17, 'email': self.user['mailAddress'], 'active': True,
+        row = {'fid': 17, 'uuid': '00000000-0000-4000-8000-000000000017', 'email': self.user['mailAddress'], 'active': True,
                'role': 'inspector'}
         db = MagicMock()
         db.__enter__.return_value = db
         with patch.object(domain_support, 'connect', return_value=db) as connect, \
-             patch.object(domain_support.user_repository, 'user_by_email', return_value=row), \
+             patch.object(domain_support.user_repository, 'user_by_uuid', return_value=row), \
              patch.object(domain_support.session_repository, 'is_active', side_effect=(True, True, False)) as session:
             first = self.factory.get('/profile/', HTTP_AUTHORIZATION='Bearer ' + token)
             self.assertEqual(ui._private(first)[0]['role'], 'inspector')

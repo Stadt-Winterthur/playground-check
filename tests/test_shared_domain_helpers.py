@@ -15,7 +15,7 @@ FACADES = (service, domain_support)
 
 class SharedDomainHelperTests(unittest.TestCase):
     def setUp(self):
-        self.user = {'fid': 17, 'mailAddress': 'test@example.invalid', 'firstName': 'Test',
+        self.user = {'fid': 17, 'uuid': '00000000-0000-4000-8000-000000000017', 'mailAddress': 'test@example.invalid', 'firstName': 'Test',
                      'lastName': 'Person', 'role': 'inspector'}
         self.token = issue_token(self.user)
 
@@ -41,14 +41,14 @@ class SharedDomainHelperTests(unittest.TestCase):
                 self.assertIsNone(module.token_user(request, 'administrator'))
 
     def test_session_revalidation_uses_each_callers_connection(self):
-        row = {'fid': 17, 'email': 'test@example.invalid', 'first_name': 'Test',
+        row = {'fid': 17, 'uuid': '00000000-0000-4000-8000-000000000017', 'email': 'test@example.invalid', 'first_name': 'Test',
                'last_name': 'Person', 'role': 'inspector', 'active': True}
         for module in FACADES:
             for active in (True, False):
                 db = MagicMock(); db.__enter__.return_value = db
                 with self.subTest(module=module.__name__, active=active), \
                      patch.object(module, 'connect', return_value=db) as connect, \
-                     patch.object(module.user_repository, 'user_by_email', return_value=row), \
+                     patch.object(module.user_repository, 'user_by_uuid', return_value=row), \
                      patch.object(module.session_repository, 'is_active', return_value=active) as session:
                     result = module.current_user(Request({'HTTP_AUTHORIZATION': 'Bearer ' + self.token}))
                     self.assertEqual(result['fid'] if result else None, 17 if active else None)

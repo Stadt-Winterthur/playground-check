@@ -43,7 +43,7 @@ class UserRepositoryTest(unittest.TestCase):
     def test_assignable_users_only_active(self):
         db = DB()
         user_repository.assignable_users(db)
-        self.assertIn('WHERE aktiv=true ORDER BY vorname, nachname', db.calls[-1][0])
+        self.assertIn('WHERE aktiv=true AND fid IS NOT NULL ORDER BY vorname, nachname', db.calls[-1][0])
         self.assertEqual(db.calls[-1][1], ())
 
 

@@ -110,7 +110,7 @@ def login(request: Request) -> Response:
                     user["lastName"] = user["lastName"] or "Nachname unbekannt"
                     user["firstName"] = user["firstName"] or "Vorname unbekannt"
                     token = issue_token(user)
-                    session_repository.create_session(db, token, user["fid"])
+                    session_repository.create_session(db, token, user["uuid"])
                     response = Response.json({"securityTokenString": token, "user": user})
                     response.headers.append(_auth_cookie(token))
                     return response

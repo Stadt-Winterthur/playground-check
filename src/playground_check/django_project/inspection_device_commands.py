@@ -32,6 +32,8 @@ def create_inspection(request):
     user = service.current_user(legacy, dry_run=service._bool(legacy.query.get("dryRun")))
     if not user:
         return _respond(Response.text("Unauthorized", 401))
+    if "fid" in user and user["fid"] is None:
+        return _respond(Response.text("Konto noch nicht mit Oracle synchronisiert.", 403))
     if user.get("role") not in {"inspector", "administrator"}:
         return _respond(Response.text("Benutzer der Rolle Wartung dürfen keine Kontrollen durchführen.", 403))
     reports = list_body(legacy,
@@ -97,6 +99,8 @@ def _require_device_editor(legacy):
     user, error = service.require_user(legacy)
     if error is not None:
         return user, error
+    if user and "fid" in user and user["fid"] is None:
+        return user, Response.text("Konto noch nicht mit Oracle synchronisiert.", 403)
     if not user or user.get("role") not in {"inspector", "administrator"}:
         return user, Response.text("Keine Berechtigung für Geräteänderungen.", 403)
     return user, None

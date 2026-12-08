@@ -63,6 +63,7 @@ class ApplicationTest(unittest.TestCase):
     @staticmethod
     def token():
         return issue_token({
+            "uuid": "00000000-0000-4000-8000-000000000042",
             "mailAddress": "test@winterthur.ch", "firstName": "Test",
             "lastName": "User", "role": "administrator",
         })
@@ -416,6 +417,7 @@ class ApplicationTest(unittest.TestCase):
                 self.params = params
                 return Result({
                     "fid": 42,
+                    "uuid": "00000000-0000-4000-8000-000000000042",
                     "last_name": "User",
                     "first_name": "Test",
                     "email": "test@winterthur.ch",
@@ -446,9 +448,9 @@ class ApplicationTest(unittest.TestCase):
             user = service.current_user(request)
         self.assertEqual(user["fid"], 42)
         self.assertEqual(user["mailAddress"], "test@winterthur.ch")
-        self.assertIn("trim(lower(e_mail))=%s", database.query)
-        self.assertEqual(database.params, ("test@winterthur.ch",))
-        self.assertEqual(session_active.call_args.args[2], 42)
+        self.assertIn("uuid=%s", database.query)
+        self.assertEqual(str(database.params[0]), "00000000-0000-4000-8000-000000000042")
+        self.assertEqual(session_active.call_args.args[2], "00000000-0000-4000-8000-000000000042")
 
     def test_jwt_round_trip_and_role_protection(self):
         token = self.token()

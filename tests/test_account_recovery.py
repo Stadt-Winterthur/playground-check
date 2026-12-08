@@ -51,7 +51,9 @@ class RecoveryTests(unittest.TestCase):
         self.assertEqual(result.status_code, 200)
         inserts = [sql for call in db.execute.call_args_list for sql in [call.args[0]] if 'INSERT INTO "wgr_sp_kontrolleur"' in sql]
         self.assertEqual(len(inserts), 1)
-        self.assertIn('NULL', inserts[0])
+        params = next(call.args[1] for call in db.execute.call_args_list if 'INSERT INTO "wgr_sp_kontrolleur"' in call.args[0])
+        self.assertIsNone(params[3])
+        self.assertEqual(params[4].version, 4)
         self.assertIn('false, true', inserts[0])
         send.assert_called_once()
         self.assertNotIn('Set-Cookie', result)

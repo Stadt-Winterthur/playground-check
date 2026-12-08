@@ -13,7 +13,8 @@ from .http import Request, Response
 
 def _user_dict(row: Mapping[str, Any], include_password: bool = False) -> dict[str, Any]:
     return {
-        "fid": row.get("fid", -1),
+        "fid": row.get("fid"),
+        "uuid": str(row["uuid"]) if row.get("uuid") else None,
         "lastName": (row.get("last_name") or "").strip(),
         "firstName": (row.get("first_name") or "").strip(),
         "mailAddress": (row.get("email") or "").strip().lower(),
@@ -65,6 +66,7 @@ def token_user(request: Request, role: str | None = None, *, config) -> dict[str
         return None
     result = {
         "fid": -1,
+        "uuid": payload.get("sub"),
         "mailAddress": str(payload.get(EMAIL, "")).strip().lower(),
         "firstName": str(payload.get(GIVEN_NAME, "")),
         "lastName": str(payload.get(NAME, "")),
@@ -81,13 +83,13 @@ def current_user(request: Request, role: str | None = None, dry_run: bool = Fals
     if dry_run:
         return None
     claimed = token_user(request, role, config=config)
-    if not claimed:
+    if not claimed or not claimed.get("uuid"):
         return None
     with connect_db() as db:
-        row = user_repository.user_by_email(db, claimed["mailAddress"])
+        row = user_repository.user_by_uuid(db, claimed["uuid"])
         claims = decode_token(_request_token(request, config=config))
         if (not row or not row["active"] or not claims
-                or not session_repository.is_active(db, claims["jti"], row["fid"])):
+                or not session_repository.is_active(db, claims["jti"], row["uuid"])):
             return None
     user = _user_dict(row)
     if role and user["role"] != role:

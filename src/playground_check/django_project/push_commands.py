@@ -11,6 +11,8 @@ from .operation_errors import operation_errors
 def _authorized(request):
     legacy = to_legacy_request(request)
     user, error = service.require_user(legacy)
+    if user and "fid" in user and user["fid"] is None and error is None:
+        error = Response.text("Konto noch nicht mit Oracle synchronisiert.", 403)
     return legacy, user, to_http_response(error) if error is not None else None
 
 

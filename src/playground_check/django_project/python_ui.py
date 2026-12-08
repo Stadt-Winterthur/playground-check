@@ -105,6 +105,13 @@ def _private(request):
     if error or not user:
         return None, _render(request, "login_required.html", {"private": True}, status=401)
     request._ui_user = user
+    match = getattr(request, "resolver_match", None)
+    if ("fid" in user and user["fid"] is None and match is not None
+            and match.url_name not in {"python-ui-profile", "python-ui-admin-users", "python-ui-home"}):
+        return None, _render(request, "error.html", {
+            "message": "Ihr Konto ist noch nicht mit Oracle synchronisiert. Fachfunktionen stehen nach dem Datenabgleich zur Verfügung.",
+            "private": True, "user": user,
+        }, status=403)
     return user, None
 
 
@@ -374,7 +381,7 @@ def my_profile(request):
         else:
             try:
                 with connect() as db:
-                    affected = update_ui_language(db, user["fid"], language or None)
+                    affected = update_ui_language(db, user["uuid"], language or None)
                     if affected != 1:
                         raise ValueError("Language preference account not found")
                 response = HttpResponseRedirect(_prefix(request) + "/profile/?language_saved=1")

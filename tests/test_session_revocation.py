@@ -82,7 +82,7 @@ class PostgreSQLSessionTests(unittest.TestCase):
         self.addCleanup(self.drop_schema)
         with self.connection() as db:
             db.execute('''CREATE TABLE wgr_sp_kontrolleur (
-                fid bigserial PRIMARY KEY, nachname text, vorname text, e_mail text UNIQUE,
+                fid bigint UNIQUE, uuid uuid NOT NULL UNIQUE, nachname text, vorname text, e_mail text UNIQUE,
                 pwd text, letzter_anmeldeversuch timestamp, rolle text, zustaendigkeit text,
                 aktiv boolean, is_new boolean DEFAULT false, ui_language text)''')
         migration = (Path(__file__).resolve().parents[1] / 'tests/fixtures/auth_sessions.sql').read_text()
@@ -95,9 +95,9 @@ class PostgreSQLSessionTests(unittest.TestCase):
             for fid, email, role in [(1, 'admin@example.invalid', 'administrator'),
                                      (2, 'inspector@example.invalid', 'inspector')]:
                 db.execute('''INSERT INTO wgr_sp_kontrolleur
-                    (fid, nachname, vorname, e_mail, pwd, rolle, zustaendigkeit, aktiv)
-                    VALUES (%s, 'Test', 'Audit', %s, %s, %s, '', true)''',
-                    (fid, email, auth.hash_passphrase('original-password', email), role))
+                    (fid, uuid, nachname, vorname, e_mail, pwd, rolle, zustaendigkeit, aktiv)
+                    VALUES (%s, %s, 'Test', 'Audit', %s, %s, %s, '', true)''',
+                    (fid, uuid.UUID(int=fid), email, auth.hash_passphrase('original-password', email), role))
         self.connector = patch.object(service, 'connect', self.connection)
         self.connector.start()
         self.addCleanup(self.connector.stop)
@@ -206,17 +206,32 @@ class PostgreSQLSessionTests(unittest.TestCase):
     def test_missing_expired_and_wrong_account_session_are_rejected(self):
         token = self.login(); claims = auth.decode_token(token)
         with self.connection() as db:
-            db.execute('UPDATE wgr_sp_auth_session SET fid_kontrolleur=1 WHERE session_id=%s', (claims['jti'],))
+            db.execute('UPDATE wgr_sp_auth_session SET uuid_kontrolleur=(SELECT uuid FROM wgr_sp_kontrolleur WHERE fid=1) WHERE session_id=%s', (claims['jti'],))
         self.assertEqual(self.me(token), 401)
         with self.connection() as db:
-            db.execute("UPDATE wgr_sp_auth_session SET fid_kontrolleur=2, expires_at=now()-interval '1 second' WHERE session_id=%s", (claims['jti'],))
+            db.execute("UPDATE wgr_sp_auth_session SET uuid_kontrolleur=(SELECT uuid FROM wgr_sp_kontrolleur WHERE fid=2), expires_at=now()-interval '1 second' WHERE session_id=%s", (claims['jti'],))
         self.assertEqual(self.me(token), 401)
         with self.connection() as db:
             session_repository.revoke_session(db, claims['jti'])
         self.assertEqual(self.me(token), 401)
 
+    def test_login_without_fid_survives_later_fid_assignment_and_reset(self):
+        with self.connection() as db:
+            db.execute('UPDATE wgr_sp_kontrolleur SET fid=NULL WHERE fid=2')
+        token = self.login()
+        self.assertEqual(auth.decode_token(token)['sub'], str(uuid.UUID(int=2)))
+        self.assertEqual(self.me(token), 200)
+        with self.connection() as db:
+            db.execute('UPDATE wgr_sp_kontrolleur SET fid=42 WHERE uuid=%s', (uuid.UUID(int=2),))
+        self.assertEqual(self.me(token), 200)
+        with self.connection() as db:
+            user_write_repository.update_password(db, 'inspector@example.invalid',
+                auth.hash_passphrase('replacement-password', 'inspector@example.invalid'))
+        self.assertEqual(self.me(token), 401)
+        self.assertEqual(self.me(self.login(password='replacement-password')), 200)
+
     def test_signed_but_unregistered_token_is_rejected(self):
-        token = auth.issue_token({'fid': 2, 'mailAddress': 'inspector@example.invalid',
+        token = auth.issue_token({'fid': 2, 'uuid': str(uuid.UUID(int=2)), 'mailAddress': 'inspector@example.invalid',
                                  'firstName': 'Audit', 'lastName': 'Test', 'role': 'inspector'})
         self.assertEqual(self.me(token), 401)
 

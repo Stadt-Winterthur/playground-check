@@ -2,13 +2,14 @@
 from __future__ import annotations
 
 from typing import Any
+from uuid import UUID, uuid4
 from .session_repository import revoke_user_sessions
 
 
-def update_ui_language(db: Any, fid: int, language: str | None) -> int:
+def update_ui_language(db: Any, user_uuid: str, language: str | None) -> int:
     """Preference-only update; authentication/session state remains unchanged."""
-    return db.execute('UPDATE "wgr_sp_kontrolleur" SET ui_language=%s WHERE fid=%s',
-                      (language, fid)).rowcount
+    return db.execute('UPDATE "wgr_sp_kontrolleur" SET ui_language=%s WHERE uuid=%s',
+                      (language, UUID(str(user_uuid)))).rowcount
 
 
 def record_login_attempt(db: Any, email: str) -> None:
@@ -28,12 +29,12 @@ def update_password(db: Any, email: str, password_hash: str) -> int:
     return affected
 
 
-def register_pending_user(db: Any, last_name: str, first_name: str, email: str, password_hash: str) -> None:
+def register_pending_user(db: Any, last_name: str, first_name: str, email: str, password_hash: str | None) -> None:
     db.execute(
         '''INSERT INTO "wgr_sp_kontrolleur"
-            (nachname, vorname, e_mail, pwd, rolle, aktiv, is_new)
-            VALUES (%s, %s, %s, %s, 'inspector', false, true)''',
-        (last_name, first_name, email, password_hash),
+            (nachname, vorname, e_mail, pwd, rolle, aktiv, is_new, uuid)
+            VALUES (%s, %s, %s, %s, 'inspector', false, true, %s)''',
+        (last_name, first_name, email, password_hash, uuid4()),
     )
 
 
