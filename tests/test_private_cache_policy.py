@@ -128,7 +128,9 @@ class PrivateCachePolicyTests(unittest.TestCase):
         from playground_check.django_project import python_ui
         with patch.object(python_ui, 'require_user', return_value=(None, object())):
             response = Client().get('/assigned/', HTTP_HX_REQUEST='true')
-        self.assertEqual(response.status_code, 401)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['X-UI-Original-Status'], '401')
+        self.assertTrue(response['HX-Redirect'].endswith('/login/'))
         self.assertIn('HX-Request', response['Vary']); self.assert_private(response)
 
     def test_public_endpoints_and_static_policy_are_preserved(self):

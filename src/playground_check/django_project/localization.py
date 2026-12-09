@@ -77,12 +77,16 @@ def csrf_failure(request, reason=""):
 
 def page_not_found(request, exception=None):
     from .python_ui import _render
-    return _render(request, 'error.html', {'message': 'Die angeforderte Seite wurde nicht gefunden.'}, status=404)
+    user = getattr(request, '_ui_user', None)
+    return _render(request, 'error.html', {'message': 'Die angeforderte Seite wurde nicht gefunden.',
+                                           'private': bool(user), 'user': user}, status=404)
 
 
 def server_error(request):
     from .python_ui import _render
-    return _render(request, 'error.html', {'message': 'Ein technischer Fehler ist aufgetreten. Bitte versuchen Sie es später erneut.'}, status=500)
+    user = getattr(request, '_ui_user', None)
+    return _render(request, 'error.html', {'message': 'Ein technischer Fehler ist aufgetreten. Bitte versuchen Sie es später erneut.',
+                                           'private': bool(user), 'user': user}, status=500)
 
 
 def app_manifest(request):

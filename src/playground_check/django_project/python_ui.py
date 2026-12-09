@@ -46,10 +46,11 @@ def _render(request, template, data=None, *, status=200, partial=False):
         values["user"] = user
         values["role"] = user.get("role") if isinstance(user, dict) else ""
     user = values.get("user") or getattr(request, "_ui_user", None)
+    values["defects_read_only"] = isinstance(user, dict) and "fid" in user and user["fid"] is None
     language = language_for_request(request, user)
     values["language_code"] = language
-    # Business errors are rendered in-place. Unexpected server failures must
-    # remain genuine 5xx responses for monitoring and incident detection.
+    # Views retain the original error status. The browser response policy
+    # handles the fixed proxy at the outer HTTP boundary.
     if status >= 500:
         values["server_failure"] = True
     with translation.override(language):
@@ -63,6 +64,8 @@ def _render_localized(request, template, values, *, status, partial, language):
         values["body"] = ENGINE.get_template(template).render(Context(values))
         body = ENGINE.get_template("layout.html").render(Context(values))
     response = HttpResponse(body, status=status, content_type="text/html; charset=utf-8")
+    setattr(response, "_ui_rendered", True)
+    setattr(response, "_ui_full_page", not partial)
     response["Content-Security-Policy"] = (
         "default-src 'none'; style-src 'self'; script-src 'self'; img-src 'self' data:; "
         "manifest-src 'self'; worker-src 'self'; connect-src 'self'; form-action 'self'; base-uri 'none'; frame-ancestors 'none'"
@@ -101,17 +104,10 @@ def _private(request):
         user, error = _identity(request)
     except Exception:
         LOGGER.exception("GUI authentication failed")
-        return None, _render(request, "error.html", {"message": "Anmeldung derzeit nicht möglich.", "private": True}, status=503)
+        return None, _render(request, "error.html", {"message": "Anmeldung derzeit nicht möglich.", "private": False}, status=503)
     if error or not user:
-        return None, _render(request, "login_required.html", {"private": True}, status=401)
+        return None, _render(request, "login_required.html", {"private": False}, status=401)
     request._ui_user = user
-    match = getattr(request, "resolver_match", None)
-    if ("fid" in user and user["fid"] is None and match is not None
-            and match.url_name not in {"python-ui-profile", "python-ui-admin-users", "python-ui-home"}):
-        return None, _render(request, "error.html", {
-            "message": "Ihr Konto ist noch nicht mit Oracle synchronisiert. Fachfunktionen stehen nach dem Datenabgleich zur Verfügung.",
-            "private": True, "user": user,
-        }, status=403)
     return user, None
 
 
@@ -191,7 +187,7 @@ def assigned_playgrounds(request):
             if inspection_mode and request.headers.get("HX-Request") != "true":
                 types = [f"{r['value']} ({r['short_value']})" for r in inspection_type_rows(db)]
             # A malicious inspectiontype must never enable unrestricted playground access.
-            if not inspection_mode or kind:
+            if not inspection_mode or (kind and not ("fid" in user and user["fid"] is None)):
                 raw = gui_playground_page(db, user, kind if inspection_mode else "", query,
                                           (page - 1) * size, size + 1)
                 rows = [{"name": r["name"], "hasOpenDeviceDefects": bool(r["has_open"]),
@@ -204,7 +200,7 @@ def assigned_playgrounds(request):
         LOGGER.exception("Could not load playground page")
         return _render(request, "error.html", {"message": "Spielplätze können derzeit nicht geladen werden.", "private": True}, status=503)
     data = {"rows": rows, "query": query, "inspection_type": kind, "inspection_mode": inspection_mode,
-            "inspection_types": types, "page": page, "next": page + 1, "has_next": has_next,
+            "inspection_types": types, "no_inspection_assignments": inspection_mode and "fid" in user and user["fid"] is None, "page": page, "next": page + 1, "has_next": has_next,
             "user": user, "private": True}
     partial = request.headers.get("HX-Request") == "true"
     if partial and request.GET.get("append") == "1":
@@ -339,6 +335,8 @@ def inspection_editor(request):
     user, denied = _private(request)
     if denied is not None:
         return denied
+    if "fid" in user and user["fid"] is None:
+        return _render(request, "error.html", {"message": "Keine Berechtigung für Inspektionen.", "private": True}, status=403)
     services = InspectionServices(
         assignments=playground_only_names_data,
         playground=playground_by_name_data,
@@ -410,6 +408,8 @@ def push_settings(request):
     user, denied = _private(request)
     if denied is not None:
         return denied
+    if "fid" in user and user["fid"] is None:
+        return _render(request, "error.html", {"message": "Keine Berechtigung.", "private": True}, status=403)
     # The public VAPID key is intentionally public. Credentials and subscription
     # endpoints are never embedded into the HTML.
     public_key = settings.vapid_public_key if settings.service_worker_enabled else ""

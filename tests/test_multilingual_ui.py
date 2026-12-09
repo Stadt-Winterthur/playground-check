@@ -87,7 +87,9 @@ class MultilingualUITests(unittest.TestCase):
         db.__enter__.return_value.execute.assert_called_once()
         db.reset_mock()
         with patch.object(ui, 'require_user', return_value=(None, object())), patch.object(ui, 'connect', return_value=db):
-            self.assertEqual(Client().post('/profile/', {'language': 'en'}).status_code, 401)
+            denied = Client().post('/profile/', {'language': 'en'})
+            self.assertEqual(denied.status_code, 200)
+            self.assertEqual(denied['X-UI-Original-Status'], '401')
         db.__enter__.return_value.execute.assert_not_called()
 
     def test_language_can_be_saved_before_oracle_fid_assignment(self):

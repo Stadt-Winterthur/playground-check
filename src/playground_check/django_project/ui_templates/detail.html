@@ -48,7 +48,7 @@
   <details class="device-card-section device-defect-section" aria-labelledby="device-defects-{{ p.fid }}">
     <summary class="device-section-heading"><h4 id="device-defects-{{ p.fid }}">{% tr "Offene Mängel" %}</h4><span class="device-defect-count{% if p.defects %} has-defects{% endif %}">{{ p.defects|length }}</span></summary>
     {% if p.defects %}<ul class="device-defect-list">{% for defect in p.defects %}<li>{% if defect.tid %}<a class="device-defect-link" href="{{ prefix }}/defect/?tid={{ defect.tid|urlencode }}">{{ defect.defectDescription|ui_default:'Mangel' }}</a>{% else %}{{ defect.defectDescription|ui_default:'Mangel' }}{% endif %}</li>{% endfor %}</ul>{% else %}<p class="device-defect-empty">{% tr "Keine offenen Mängel erfasst." %}</p>{% endif %}
-    <a class="device-section-action" href="{{ prefix }}/defect/edit/?playdeviceFid={{ p.fid|urlencode }}">{% include "icon.html" with name="plus" %}<span>{% tr "Mangel erfassen" %}</span></a>
+    {% if not defects_read_only %}<a class="device-section-action" href="{{ prefix }}/defect/edit/?playdeviceFid={{ p.fid|urlencode }}">{% include "icon.html" with name="plus" %}<span>{% tr "Mangel erfassen" %}</span></a>{% endif %}
   </details>
 </article>
 {% endwith %}{% empty %}<p class="empty-state">{% tr "Keine Spielgeräte vorhanden." %}</p>{% endfor %}</div>

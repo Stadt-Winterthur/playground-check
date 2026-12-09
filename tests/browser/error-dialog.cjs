@@ -54,12 +54,38 @@ const path = require('node:path');
     assert.doesNotMatch(await message.textContent(), /proxy details/);
     await close.click();
     await page.unroute('http://127.0.0.1:8765/save');
+    await page.route('http://127.0.0.1:8765/save', route => { writes++; return route.fulfill({status:200,contentType:'text/html',headers:{'X-UI-Outcome':'error','X-UI-Original-Status':'403'},body:'<h1>Denied</h1>'}); });
+    await save.click();
+    await dialog.waitFor({state:'visible'});
+    assert.match(await message.textContent(), /Keine Berechtigung/);
+    assert.equal(await year.inputValue(), '2028');
+    assert.equal(await page.locator('#renovation-save-status').isVisible(), false);
+    await close.click();
+    await page.unroute('http://127.0.0.1:8765/save');
     await page.route('http://127.0.0.1:8765/save', route => { writes++; return route.fulfill({contentType:'text/html',body:'<p data-renovation-saved>Saved</p>'}); });
     await save.click();
     await page.locator('#renovation-save-status').waitFor({state:'visible'});
     assert.equal(await dialog.isVisible(), false);
-    assert.equal(writes, 4);
+    assert.equal(writes, 5);
     assert.equal(page.url(), 'http://127.0.0.1:8765/');
+    // HTMX must never nest a whole app layout inside an existing results list.
+    const fragmentPage = await browser.newPage();
+    await fragmentPage.route('http://127.0.0.1:8765/fragment-page', route => route.fulfill({
+      contentType:'text/html', body:'<nav id="app-nav">Navigation</nav><main id="content"><button hx-get="/fragment-error" hx-target="#results">Load</button><div id="results">Previous results</div></main>'
+    }));
+    await fragmentPage.route('http://127.0.0.1:8765/fragment-error', route => route.fulfill({
+      status:200, contentType:'text/html', headers:{'HX-Retarget':'#content','HX-Reselect':'#content','HX-Reswap':'outerHTML','X-UI-Original-Status':'403','X-UI-Outcome':'error'},
+      body:'<!doctype html><html><body><nav id="app-nav">Navigation</nav><main id="content"><h1>Account pending</h1></main></body></html>'
+    }));
+    await fragmentPage.goto('http://127.0.0.1:8765/fragment-page');
+    await fragmentPage.addScriptTag({path:path.join(root, '../vendor/htmx.min.js')});
+    await fragmentPage.evaluate(() => window.htmx.process(document.body));
+    await fragmentPage.getByRole('button',{name:'Load'}).click();
+    await fragmentPage.getByRole('heading',{name:'Account pending'}).waitFor();
+    assert.equal(await fragmentPage.locator('#app-nav').count(), 1);
+    assert.equal(await fragmentPage.locator('#content').count(), 1);
+    assert.equal(await fragmentPage.locator('#results').count(), 0);
+    await fragmentPage.close();
     console.log('Central modal, network/proxy/validation failures, preserved values and success passed.');
   } finally { await browser.close(); }
 })().catch(error => { console.error(error); process.exitCode = 1; });

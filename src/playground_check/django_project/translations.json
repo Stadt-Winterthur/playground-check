@@ -558,7 +558,10 @@
     "Die Verbindung zum Server ist unterbrochen.": "La connexion au serveur est interrompue.",
     "Ob die Aktion abgeschlossen wurde, ist unklar. Bitte prüfen Sie den aktuellen Stand, bevor Sie die Aktion wiederholen.": "Il est impossible de savoir si l’action a abouti. Vérifiez l’état actuel avant de la répéter.",
     "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.": "Votre session a expiré. Veuillez vous reconnecter.",
-    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "Le serveur ne répond pas à temps. Veuillez réessayer plus tard."
+    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "Le serveur ne répond pas à temps. Veuillez réessayer plus tard.",
+    "Bei Fragen wenden Sie sich bitte an die zuständige Administration.": "Pour toute question, veuillez contacter l’administration compétente.",
+    "Ihnen sind derzeit keine Spielplätze zur Inspektion zugeordnet.": "Aucune aire de jeux ne vous est actuellement attribuée pour inspection.",
+    "Für diese Inspektionsart sind derzeit keine verfügbaren Spielplätze zugeordnet.": "Aucune aire de jeux disponible n’est actuellement attribuée à ce type d’inspection."
   },
   "it": {
     "Allgemeine Inspektionskriterien": "Criteri generali di ispezione",
@@ -1119,7 +1122,10 @@
     "Die Verbindung zum Server ist unterbrochen.": "La connessione al server è interrotta.",
     "Ob die Aktion abgeschlossen wurde, ist unklar. Bitte prüfen Sie den aktuellen Stand, bevor Sie die Aktion wiederholen.": "Non è chiaro se l’operazione sia stata completata. Verifichi lo stato attuale prima di ripeterla.",
     "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.": "La sessione è scaduta. Effettui nuovamente l’accesso.",
-    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "Il server non risponde in tempo. Riprovi più tardi."
+    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "Il server non risponde in tempo. Riprovi più tardi.",
+    "Bei Fragen wenden Sie sich bitte an die zuständige Administration.": "Per domande si rivolga all’amministrazione competente.",
+    "Ihnen sind derzeit keine Spielplätze zur Inspektion zugeordnet.": "Al momento non le sono assegnati parchi giochi da ispezionare.",
+    "Für diese Inspektionsart sind derzeit keine verfügbaren Spielplätze zugeordnet.": "Attualmente non sono assegnati parchi giochi disponibili per questo tipo di ispezione."
   },
   "rm": {
     "Allgemeine Inspektionskriterien": "Criteris generals d’inspecziun",
@@ -1680,7 +1686,10 @@
     "Die Verbindung zum Server ist unterbrochen.": "La connexiun cun il server è interrutta.",
     "Ob die Aktion abgeschlossen wurde, ist unklar. Bitte prüfen Sie den aktuellen Stand, bevor Sie die Aktion wiederholen.": "I n’è betg cler sche l’acziun è terminada. Verifitgai il stadi actual avant da repeter l’acziun.",
     "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.": "Vossa sesida è scrudada. As annunziai danovamain.",
-    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "Il server na respunda betg ad uras. Empruvai pli tard anc ina giada."
+    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "Il server na respunda betg ad uras. Empruvai pli tard anc ina giada.",
+    "Bei Fragen wenden Sie sich bitte an die zuständige Administration.": "En cas da dumondas As drizzai per plaschair a l’administraziun cumpetenta.",
+    "Ihnen sind derzeit keine Spielplätze zur Inspektion zugeordnet.": "Actualmain n’As èn attribuidas naginas plazzas da giugar per l’inspecziun.",
+    "Für diese Inspektionsart sind derzeit keine verfügbaren Spielplätze zugeordnet.": "Actualmain n’èn attribuidas naginas plazzas da giugar disponiblas per quest tip d’inspecziun."
   },
   "en": {
     "Allgemeine Inspektionskriterien": "General inspection criteria",
@@ -2241,7 +2250,10 @@
     "Die Verbindung zum Server ist unterbrochen.": "The connection to the server has been interrupted.",
     "Ob die Aktion abgeschlossen wurde, ist unklar. Bitte prüfen Sie den aktuellen Stand, bevor Sie die Aktion wiederholen.": "It is unclear whether the action was completed. Check the current state before repeating the action.",
     "Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.": "Your session has expired. Please sign in again.",
-    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "The server did not respond in time. Please try again later."
+    "Der Server antwortet nicht rechtzeitig. Bitte versuchen Sie es später erneut.": "The server did not respond in time. Please try again later.",
+    "Bei Fragen wenden Sie sich bitte an die zuständige Administration.": "Please contact the responsible administrator if you have questions.",
+    "Ihnen sind derzeit keine Spielplätze zur Inspektion zugeordnet.": "You currently have no playgrounds assigned for inspection.",
+    "Für diese Inspektionsart sind derzeit keine verfügbaren Spielplätze zugeordnet.": "No available playgrounds are currently assigned for this inspection type."
   },
   "js_keys": [
     "Aktivierung fehlgeschlagen.",

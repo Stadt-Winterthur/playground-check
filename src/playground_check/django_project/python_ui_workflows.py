@@ -66,7 +66,7 @@ def _outcome(request, response, success):
         data = {}
     if response.status_code != 200 or (isinstance(data, dict) and data.get('errorMessage')):
         LOG.warning('GUI command rejected (HTTP %s)', response.status_code)
-        return ui._render(request, 'error.html', {'message': 'Speichern nicht möglich. Bitte Eingaben und Berechtigung prüfen.', 'private': True}, status=413 if response.status_code == 413 else 400)
+        return ui._render(request, 'error.html', {'message': 'Speichern nicht möglich. Bitte Eingaben und Berechtigung prüfen.', 'private': True}, status=response.status_code if 400 <= response.status_code < 600 else 400)
     return ui._render(request, 'workflow_success.html', {'message': success, 'private': True})
 
 
@@ -88,7 +88,10 @@ def _detail_redirect(request, name, kind='', *, notice='', error=''):
 def login(request):
     # Login intentionally public; all other GUI pages are strictly private.
     if request.method == 'GET':
-        return ui._render(request, 'gui_login.html', {})
+        return ui._render(request, 'gui_login.html', {
+            'error': 'Ihre Sitzung ist abgelaufen. Bitte melden Sie sich erneut an.'
+            if request.GET.get('session_expired') == '1' else '',
+        })
     failed = _check_post(request, 12000)
     if failed: return failed
     email = (request.POST.get('email') or '').strip()[:255]
@@ -98,12 +101,12 @@ def login(request):
     answer = _native(request, account_commands.login, {'mailAddress': email, 'passPhrase': password}, url='/Account/Login/')
     if answer.status_code != 200:
         # The upstream proxy replaces HTTP 401 HTML responses with its own
-        # Unauthorized page. Keep the API's 401/429 semantics unchanged, but
-        # render expected browser-login failures as a proxy-safe form error.
+        # Unauthorized page. Retain the original status until the browser
+        # middleware adapts the rendered response.
         if answer.status_code in (400, 401, 429):
             message = ('Zu viele Anmeldeversuche. Bitte versuchen Sie es in Kürze erneut.'
                        if answer.status_code == 429 else 'E-Mail-Adresse oder Passwort ist ungültig.')
-            response = ui._render(request, 'gui_login.html', {'error': message, 'email': email}, status=400)
+            response = ui._render(request, 'gui_login.html', {'error': message, 'email': email}, status=answer.status_code)
             if answer.status_code == 429 and answer.get('Retry-After'):
                 response['Retry-After'] = answer['Retry-After']
             return response
@@ -111,7 +114,7 @@ def login(request):
         return ui._render(request, 'gui_login.html', {
             'error': 'Anmeldung momentan nicht möglich. Bitte versuchen Sie es später erneut.',
             'email': email,
-        }, status=503)
+        }, status=answer.status_code if 500 <= answer.status_code < 600 else 503)
     next_url = ui._prefix(request) + '/'
     result = HttpResponseRedirect(next_url)
     # The existing account command returns Set-Cookie as an HTTP header.
@@ -169,6 +172,8 @@ def defect_editor(request):
     if error is not None:
         return error
     source = request.POST if request.method == 'POST' else request.GET
+    if 'fid' in user and user['fid'] is None and (request.method == 'POST' or not source.get('tid')):
+        return ui._render(request, 'error.html', {'message': 'Keine Berechtigung.', 'private': True}, status=403)
     if source.get('tid'):
         try:
             tid = int(source['tid'])
@@ -379,7 +384,7 @@ def document_editor(request):
         return _page(request, 'PDF hochladen', fields, action='/document/upload/',
                      values={key: request.POST.get(key, '') for key in ('playgroundId', 'type', 'name')},
                      info='Dokument konnte nicht hochgeladen werden. Bitte Angaben prüfen und Datei erneut auswählen.',
-                     status=response.status_code if response.status_code in (400, 409, 413, 503) else 400)
+                     status=response.status_code if 400 <= response.status_code < 600 else 400)
     return _outcome(request, response, 'Dokument hochgeladen.')
 
 

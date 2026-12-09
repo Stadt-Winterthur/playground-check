@@ -28,6 +28,8 @@ def playground_name_rows(db: Connection, user: Mapping[str, Any] | None, inspect
         LEFT JOIN "wgr_sp_inspektion" insp ON insp.fid_spielplatz=sp.fid
         ORDER BY sp.name, insp.datum_inspektion DESC'''
     if user and inspection_type and inspection_type != "Keine Inspektion":
+        if "fid" in user and user["fid"] is None:
+            return []
         base_type = inspection_type[:-5]
         sql = '''SELECT DISTINCT ON (sp.name)
             sp.name, insp.datum_inspektion AS date_of_last_inspection,
@@ -141,6 +143,8 @@ def gui_playground_page(db: Connection, user: Mapping[str, Any] | None, inspecti
     """Bounded SQL lookup; enforce user assignment for inspection mode."""
     like = '%' + query.replace('!', '!!').replace('%', '!%').replace('_', '!_') + '%'
     if inspection_type:
+        if user and "fid" in user and user["fid"] is None:
+            return []
         if not user or not user.get('mailAddress') or not inspection_type.endswith(')'):
             return []
         sql = '''SELECT DISTINCT sp.name, sp.inspektion_aussetzen_von AS suspend_from,

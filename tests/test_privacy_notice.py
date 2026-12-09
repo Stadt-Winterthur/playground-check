@@ -87,7 +87,8 @@ class PrivacyNoticeTests(unittest.TestCase):
                            ('PLAYGROUND_PRIVACY_NOTICE_DATE', 'not-a-date')]:
             with self.subTest(key=key), patch.dict(os.environ, {key: value}):
                 response = Client(raise_request_exception=False).get('/privacy/')
-                self.assertEqual(response.status_code, 500)
+                self.assertEqual(response.status_code, 200)
+                self.assertEqual(response['X-UI-Original-Status'], '500')
                 self.assertNotIn(value.encode(), response.content)
 
     def test_notice_describes_token_free_form_protection_in_all_languages(self):

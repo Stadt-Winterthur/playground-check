@@ -11,11 +11,11 @@ from .api_wire import to_http_response, to_legacy_request
 from .api_input import object_body, positive_query_id
 
 
-def _authorized(request):
+def _authorized(request, *, write=False):
     legacy = to_legacy_request(request)
     user, error = service.require_user(legacy)
-    if user and "fid" in user and user["fid"] is None and error is None:
-        error = Response.text("Konto noch nicht mit Oracle synchronisiert.", 403)
+    if write and user and "fid" in user and user["fid"] is None and error is None:
+        error = Response.text("Keine Berechtigung.", 403)
     return legacy, user, to_http_response(error) if error is not None else None
 
 
@@ -61,7 +61,7 @@ def get_defect_overview(request):
 
 
 def assignment_status(request, tid: int, *, accepted: bool):
-    legacy, user, denied = _authorized(request)
+    legacy, user, denied = _authorized(request, write=True)
     if denied is not None:
         return denied
     body = object_body(legacy, strings=('assignmentComment',))

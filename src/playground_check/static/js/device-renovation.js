@@ -27,7 +27,7 @@
     try {
       const response = await fetch(form.action, {
         method: 'POST', body, credentials: 'same-origin', mode: 'same-origin',
-        cache: 'no-store', signal: controller.signal
+        cache: 'no-store', signal: controller.signal, headers: {'Accept': 'text/html'}
       });
       const type = response.headers.get('Content-Type') || '';
       const html = type.includes('text/html') ? await response.text() : '';
@@ -40,8 +40,11 @@
         document.querySelectorAll('.app-form-error').forEach(element => { element.hidden = true; });
         status.hidden = false;
         hideLater();
-      } else if (!response.ok || fragment.content.querySelector('.app-form-error')) {
-        errors.responseError(html, response.status, type, errors.uncertain());
+      } else if (!response.ok || response.headers.get('X-UI-Outcome') === 'error' ||
+                 fragment.content.querySelector('.app-form-error')) {
+        const original = Number(response.headers.get('X-UI-Original-Status'));
+        const statusCode = original >= 400 && original < 600 ? original : response.status;
+        errors.responseError(html, statusCode, type, errors.uncertain());
       } else {
         errors.show(errors.communication(), errors.uncertain());
       }

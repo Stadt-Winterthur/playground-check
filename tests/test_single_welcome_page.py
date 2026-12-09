@@ -51,7 +51,7 @@ class SingleWelcomePageTests(unittest.TestCase):
                         'email': 'test@example.org', 'password': 'wrong-password',
                     }, SCRIPT_NAME=prefix)
                 self.assertEqual(response.status_code, 200)
-                self.assertEqual(response['X-UI-Original-Status'], '400')
+                self.assertEqual(response['X-UI-Original-Status'], str(status))
                 self.assertEqual(response['X-UI-Outcome'], 'error')
                 self.assertIn('E-Mail-Adresse oder Passwort ist ungültig.'.encode(), response.content)
                 self.assertIn(b'test@example.org', response.content)
@@ -69,15 +69,17 @@ class SingleWelcomePageTests(unittest.TestCase):
             })
         self.assertEqual(response.status_code, 200)
         self.assertEqual(response['Retry-After'], '3')
+        self.assertEqual(response['X-UI-Original-Status'], '429')
         self.assertIn('Zu viele Anmeldeversuche'.encode(), response.content)
 
-    def test_login_server_error_remains_real_503(self):
+    def test_login_server_error_is_proxy_safe_and_diagnostic(self):
         answer = HttpResponse('Private backend detail', status=503)
         with patch.object(workflows, '_native', return_value=answer):
             response = Client().post('/login/', {
                 'email': 'test@example.org', 'password': 'wrong-password',
             })
-        self.assertEqual(response.status_code, 503)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response['X-UI-Original-Status'], '503')
         self.assertNotIn(b'Private backend detail', response.content)
 
     def test_authenticated_home_shows_canonical_welcome(self):

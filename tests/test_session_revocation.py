@@ -221,6 +221,22 @@ class PostgreSQLSessionTests(unittest.TestCase):
         token = self.login()
         self.assertEqual(auth.decode_token(token)['sub'], str(uuid.UUID(int=2)))
         self.assertEqual(self.me(token), 200)
+        client = Client()
+        client.cookies[settings.auth_cookie_name] = token
+        # The session fixture has no full playground/defect schema. Mock only
+        # domain reads; authentication and session checks use real PostgreSQL.
+        from playground_check.django_project import python_ui as ui
+        from playground_check import remaining_reads_repository as reads
+        with patch.object(ui, 'connect', self.connection), \
+             patch.object(reads, 'gui_playground_page', return_value=[]), \
+             patch.object(reads, 'gui_defect_page', return_value=[]), \
+             patch.object(reads, 'inspection_type_rows', return_value=[]):
+            for path in ('/assigned/', '/assigned/?mode=inspection', '/defects/'):
+                response = client.get(path, HTTP_ACCEPT='text/html')
+                self.assertEqual(response.status_code, 200)
+                self.assertNotIn('X-UI-Original-Status', response)
+            response = client.post('/Defect/', '{}', content_type='application/json')
+            self.assertEqual(response.status_code, 403)
         with self.connection() as db:
             db.execute('UPDATE wgr_sp_kontrolleur SET fid=42 WHERE uuid=%s', (uuid.UUID(int=2),))
         self.assertEqual(self.me(token), 200)
