@@ -499,50 +499,76 @@ def assignment_status(request: Request, accepted: bool) -> Response:
 
 
 def send_info_mail(request: Request) -> Response:
-    # Send a defect notification using server-side recipient data.
     user, error = require_user(request)
     if error:
         return error
     tid = int(request.params["tid"])
-    from .mail_service import MailAttachment, compose_defect_mail, deliver, MailConfigurationError
+    import logging
+    from .mail_service import MailAttachment, MailConfigurationError, compose_defect_mail, deliver
+    from .mail_errors import MailFailure, classify_delivery_error
 
+    def _mail_failure(failure):
+        return Response.text(failure.message, failure.status)
+
+    logger = logging.getLogger(__name__)
     try:
         with connect() as db:
             row = mail_repository.defect(db, tid)
             if not row:
-                return Response.text("Mangel nicht gefunden.", 404)
-            recipient = mail_repository.recipient(db, row.get("responsible_user_fid"))
-            if not recipient or not recipient.get("active") or not recipient.get("email") or not _valid_mail_address(recipient["email"]):
-                return Response.text("Die zuständige Person hat keine gültige aktive E-Mail-Adresse.", 400)
+                return _mail_failure(MailFailure.DEFECT_MISSING)
+            responsible_fid = row.get("responsible_user_fid")
+            if not responsible_fid or responsible_fid < 1:
+                return _mail_failure(MailFailure.NO_ASSIGNEE)
+            recipient = mail_repository.recipient(db, responsible_fid)
+            if not recipient or not recipient.get("active"):
+                return _mail_failure(MailFailure.INACTIVE_ASSIGNEE)
+            if not recipient.get("email") or not _valid_mail_address(recipient["email"]):
+                return _mail_failure(MailFailure.INVALID_ADDRESS)
             device_row = mail_repository.device(db, row["playdevice_fid"])
             if not device_row:
-                return Response.text("Zugehöriges Spielgerät nicht gefunden.", 404)
-            picture_rows = mail_repository.pictures(db, tid)
+                return _mail_failure(MailFailure.DEVICE_MISSING)
+            pictures = mail_repository.pictures(db, tid)
             attachments = []
-            for index, picture in enumerate(picture_rows, 1):
+            for index, picture in enumerate(pictures, 1):
                 data, mime = _decode_image(picture.get("picture"))
-                if data:
-                    if mime not in ALLOWED_IMAGE_MIME_TYPES:
-                        return Response.text("Ungültiger Bildtyp in den Mängelfotos.", 400)
-                    ext = {"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}[mime]
-                    attachments.append(MailAttachment(f"Mangel-{tid}-Foto-{index}.{ext}", mime, data))
+                if not data or mime not in ALLOWED_IMAGE_MIME_TYPES or _mime(data) != mime:
+                    logger.warning("Invalid Infomail attachment: defect=%s photo=%s", tid, picture.get("tid"))
+                    return _mail_failure(MailFailure.INVALID_ATTACHMENT)
+                ext = {"image/jpeg": "jpg", "image/png": "png", "image/gif": "gif", "image/webp": "webp"}[mime]
+                attachments.append(MailAttachment(f"Mangel-{tid}-Foto-{index}.{ext}", mime, data))
             message = compose_defect_mail(row, device_row, recipient, user, attachments)
             recipient_fid = recipient["fid"]
-        # No database transaction is held open during the external SMTP call.
+    except MailConfigurationError as exc:
+        failure = classify_delivery_error(exc)
+        logger.exception("Infomail preparation failed: defect=%s reason=%s", tid, failure.name)
+        return _mail_failure(failure)
+    except Exception as exc:
+        logger.exception("Infomail preparation failed: defect=%s", tid)
+        return _mail_failure(MailFailure.PREPARATION)
+
+    # SMTP is outside the database transaction; never mark a refused/uncertain
+    # transmission as sent. After acceptance, never suggest a blind retry.
+    try:
         deliver(message, recipient["email"])
+    except Exception as exc:
+        failure = classify_delivery_error(exc)
+        logger.exception("Infomail delivery failed: defect=%s reason=%s", tid, failure.name)
+        return _mail_failure(failure)
+
+    try:
         with connect() as db:
-            mail_repository.mark_sent(db, tid, recipient["name"], recipient_fid)
+            affected = mail_repository.mark_sent(db, tid, recipient["name"], recipient_fid)
+            if affected != 1:
+                logger.error("Infomail accepted but assignment changed: defect=%s affected=%s", tid, affected)
+                return _mail_failure(MailFailure.ASSIGNMENT_CHANGED)
             updated = mail_repository.defect(db, tid)
-            result = _defect_dict(db, updated) if updated else None
+            if not updated:
+                raise RuntimeError("Defect missing after mail status update")
+            result = _defect_dict(db, updated)
         return Response.json(result)
-    except (OSError, TimeoutError, MailConfigurationError, __import__("smtplib").SMTPException) as exc:
-        import logging
-        logging.getLogger(__name__).error("Infomail for defect %s failed: %s", tid, exc)
-        return Response.text("Infomail konnte nicht an den Mailserver übergeben werden.", 502)
-    except Exception:
-        import logging
-        logging.getLogger(__name__).exception("Infomail error for defect %s", tid)
-        return Response.text("Infomail konnte nicht abgeschlossen werden. Bitte Versandstatus prüfen.", 500)
+    except Exception as exc:
+        logger.exception("Infomail accepted but status update failed: defect=%s", tid)
+        return _mail_failure(MailFailure.ACCEPTED_NOT_RECORDED)
 
 
 def get_playdevice_picture(request: Request) -> Response:

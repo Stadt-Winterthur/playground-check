@@ -35,7 +35,7 @@ def pictures(db: Any, defect_tid: int):
 
 
 def mark_sent(db: Any, tid: int, recipient_name: str, recipient_fid: int):
-    db.execute('''UPDATE "wgr_sp_insp_mangel" SET
+    return db.execute('''UPDATE "wgr_sp_insp_mangel" SET
                 infomail_gesendet_am=CURRENT_TIMESTAMP, infomail_empfaenger=%s
                 WHERE tid=%s AND fid_zustaendig_kontrolleur=%s''',
-                (recipient_name, tid, recipient_fid))
+                (recipient_name, tid, recipient_fid)).rowcount

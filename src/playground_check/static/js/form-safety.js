@@ -16,9 +16,10 @@
   // technology users. Do not navigate away or reset any form field. HTMX may
   // insert a new fragment without reloading the page.
   const focusFormError = root => {
-    const target = root?.matches?.('.app-form-error') ? root : root?.querySelector?.('.app-form-error');
+    const selector = '.app-form-error, .app-inline-error';
+    const target = root?.matches?.(selector) ? root : root?.querySelector?.(selector);
     if (target && target.isConnected && !target.hasAttribute('hidden')) {
-      if (window.spkErrorDialog?.fromElement(target)) return;
+      if (!target.matches('.app-inline-error') && window.spkErrorDialog?.fromElement(target)) return;
       target.focus({preventScroll: true});
       target.scrollIntoView({block: 'nearest', behavior: 'instant'});
     }

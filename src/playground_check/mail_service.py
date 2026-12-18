@@ -2,6 +2,8 @@
 from __future__ import annotations
 
 import os
+import logging
+import math
 import smtplib
 from dataclasses import dataclass
 from email.message import EmailMessage
@@ -11,6 +13,18 @@ from typing import Any, Mapping, Sequence
 
 class MailConfigurationError(ValueError):
     pass
+
+
+class MailAttachmentError(MailConfigurationError):
+    pass
+
+
+class MailConnectionError(OSError):
+    """SMTP connection failed before a message could be submitted."""
+
+
+class MailConnectionTimeout(TimeoutError):
+    """SMTP connection timed out before a message could be submitted."""
 
 
 @dataclass(frozen=True)
@@ -61,7 +75,7 @@ def compose_defect_mail(defect: Mapping[str, Any], device: Mapping[str, Any],
     message.add_alternative(html, subtype="html")
     for attachment in attachments:
         if len(attachment.content) > 10 * 1024 * 1024:
-            raise MailConfigurationError("Image attachment exceeds size limit")
+            raise MailAttachmentError("Image attachment exceeds size limit")
         major, minor = attachment.mime.split("/", 1)
         message.add_attachment(attachment.content, maintype=major, subtype=minor, filename=attachment.filename)
     return message
@@ -76,6 +90,32 @@ def deliver(message: EmailMessage, recipient: str) -> None:
         raise MailConfigurationError("SMTP_PORT must be a valid integer in .env") from exc
     if not 1 <= port <= 65535:
         raise MailConfigurationError("SMTP_PORT must be between 1 and 65535")
-    timeout = float(os.getenv("SMTP_TIMEOUT", "10"))
-    with smtplib.SMTP(host, port, timeout=timeout) as smtp:
-        smtp.send_message(message, from_addr=message["From"], to_addrs=[recipient])
+    try:
+        timeout = float(os.getenv("SMTP_TIMEOUT", "10"))
+        if not math.isfinite(timeout) or timeout <= 0:
+            raise ValueError("invalid timeout")
+    except ValueError as exc:
+        raise MailConfigurationError("SMTP_TIMEOUT must be a positive finite number") from exc
+    try:
+        smtp = smtplib.SMTP(host, port, timeout=timeout)
+    except TimeoutError as exc:
+        raise MailConnectionTimeout("SMTP connection timed out") from exc
+    except (OSError, smtplib.SMTPException) as exc:
+        if isinstance(exc.__cause__ or exc.__context__, TimeoutError):
+            raise MailConnectionTimeout("SMTP connection timed out") from exc
+        raise MailConnectionError("SMTP connection failed") from exc
+    try:
+        refused = smtp.send_message(message, from_addr=message["From"], to_addrs=[recipient])
+        if isinstance(refused, dict) and refused:
+            raise smtplib.SMTPRecipientsRefused(refused)
+        # DATA was accepted. A failed QUIT must not turn that success into a
+        # retryable error or prevent the database status from being recorded.
+        try:
+            smtp.quit()
+        except Exception:
+            logging.getLogger(__name__).warning("SMTP QUIT failed after message acceptance", exc_info=True)
+    finally:
+        try:
+            smtp.close()
+        except Exception:
+            logging.getLogger(__name__).warning("SMTP close failed", exc_info=True)

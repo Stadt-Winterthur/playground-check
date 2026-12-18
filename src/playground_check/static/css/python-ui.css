@@ -134,9 +134,9 @@ img.device-map-image{min-width:0}
 @media(max-width:480px){.anonymous .brand{flex:1;min-width:0}}
 
 /* Shared form-error presentation across all Django GUI views. */
-.app-form-error{border:1px solid #cc6868;border-left:5px solid #a11b1b;border-radius:10px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}
-.app-form-error strong{display:block;font-size:1.05rem}.app-form-error p{margin:.5rem 0 0}.app-form-error .app-error-guidance{font-size:.94rem}
-.app-form-error:focus{outline:2px solid #a11b1b;outline-offset:3px}
+.app-form-error,.app-inline-error{border:1px solid #cc6868;border-left:5px solid #a11b1b;border-radius:10px;padding:1rem;margin:1rem 0;overflow-wrap:anywhere}
+.app-form-error strong,.app-inline-error strong{display:block;font-size:1.05rem}.app-form-error p,.app-inline-error p{margin:.5rem 0 0}.app-form-error .app-error-guidance{font-size:.94rem}
+.app-form-error:focus,.app-inline-error:focus{outline:2px solid #a11b1b;outline-offset:3px}
 
 /* Photo thumbnails keep their existing layout; only the edit controls change. */
 .defect-photo-actions{display:flex;gap:.3rem;justify-content:center;margin-top:.35rem}

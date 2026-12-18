@@ -7,6 +7,7 @@ from typing import Callable
 from django.http import HttpResponseRedirect
 from playground_check.business_time import local_now
 from playground_check.defect_detail_reads import DefectDetailReads
+from playground_check.mail_errors import MailFailure, gui_mail_message
 from playground_check.upload_limits import IMAGE_MAX_BYTES, UPLOAD_REQUEST_MAX_BYTES
 from . import defect_commands, defect_native
 from .defect_forms import DefectFormError, defect_update_payload, defect_edit_context
@@ -56,6 +57,8 @@ class DefectEditor:
 
     def _failure(self, message, status=400):
         LOGGER.warning('Defect detail form rejected: tid=%s status=%s reason=%s', self.tid, status, message)
+        if self.request.method == 'POST' and self.request.POST.get('action') == 'mail':
+            return self._detail(mail_error=MailFailure.UNKNOWN.message, status=status)
         if self.request.method == 'POST' and self.request.POST.get('action') == 'save':
             return self._detail(form_values=self.request.POST, form_error=message, status=status)
         return self.render('error.html', {'message': message, 'private': True, 'user': self.user}, status=status)
@@ -148,6 +151,9 @@ class DefectEditor:
                       kwargs={'tid': self.tid})
 
     def _action_result(self, response, action):
+        if action == 'mail' and response.status_code != 200:
+            return self._detail(mail_error=gui_mail_message(response.status_code, response.content),
+                                status=response.status_code)
         if response.status_code == 409:
             if action in {'photo_before', 'photo_after', 'replace_before', 'replace_after'}:
                 return self._failure('Foto konnte nicht gespeichert werden. Maximal drei Fotos in diesem Bereich; bitte vorhandenes Foto ersetzen.', 409)
@@ -158,21 +164,34 @@ class DefectEditor:
             answer = json.loads(response.content)
         except (ValueError, TypeError):
             answer = {}
+        if action == 'mail' and (not isinstance(answer, dict) or answer.get('errorMessage') or not answer.get('tid')):
+            return self._detail(mail_error=MailFailure.UNKNOWN.message, status=500)
         if isinstance(answer, dict) and answer.get('errorMessage'):
             return self._failure('Die Änderung wurde abgelehnt. Bitte Angaben und Berechtigung prüfen.', 409)
         return HttpResponseRedirect(self.prefix + f'/defect/?tid={self.tid}&saved={action}')
 
-    def _detail(self, *, form_values=None, form_error='', status=200):
+    def _detail(self, *, form_values=None, form_error='', mail_error='', status=200):
         try:
             row, data, users = self.reads.detail(self.tid)
         except Exception:
             LOGGER.exception('Defect detail lookup failed')
+            if mail_error:
+                return self._mail_detail_unavailable(mail_error, status)
             return self.render('error.html', {'message': 'Mangel derzeit nicht verfügbar.', 'private': True, 'user': self.user}, status=503)
         if not data:
+            if mail_error:
+                return self._mail_detail_unavailable(mail_error, status)
             return self.render('error.html', {'message': 'Mangel nicht gefunden.', 'private': True, 'user': self.user}, status=404)
         context = defect_edit_context(data, users, form_values)
         edited = context['defect']
-        context.update(photo_count_before=len(edited.get('defectPicsTids') or []), photo_count_after=len(edited.get('defectPicsAfterFixingTids') or []), tid=self.tid, form_error=form_error, record_version=row.get('record_version') or '',
+        context.update(photo_count_before=len(edited.get('defectPicsTids') or []), photo_count_after=len(edited.get('defectPicsAfterFixingTids') or []), tid=self.tid, form_error=form_error, mail_error=mail_error, record_version=row.get('record_version') or '',
                        can_respond=(edited['responsibleUserFid'] == self.user.get('fid') and edited['assignmentStatus'] != 'angenommen'), private=True, user=self.user,
-                       saved_action=self.request.GET.get('saved') in {'save', 'mail', 'accept', 'reject', 'photo_before', 'photo_after', 'replace_before', 'replace_after', 'delete_before', 'delete_after'})
+                       saved_action=not mail_error and self.request.GET.get('saved') in {'save', 'mail', 'accept', 'reject', 'photo_before', 'photo_after', 'replace_before', 'replace_after', 'delete_before', 'delete_after'})
         return self.render('defect_readonly.html' if 'fid' in self.user and self.user['fid'] is None else 'defect_detail.html', context, status=status)
+
+    def _mail_detail_unavailable(self, mail_error, status):
+        # The same DB outage may also prevent the detail from being reloaded.
+        # Do not replace the accepted/uncertain outcome with generic retry advice.
+        return self.render('defect_mail_unavailable.html', {
+            'mail_error': mail_error, 'tid': self.tid, 'private': True, 'user': self.user,
+        }, status=status)

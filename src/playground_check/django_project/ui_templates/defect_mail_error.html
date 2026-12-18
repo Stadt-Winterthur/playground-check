@@ -1,0 +1,6 @@
+{% if mail_error %}
+<div class="app-inline-error" role="alert" aria-live="assertive" tabindex="-1">
+  <strong>{% tr "Infomail nicht abgeschlossen" %}</strong>
+  <p>{{ mail_error|ui }}</p>
+</div>
+{% endif %}
