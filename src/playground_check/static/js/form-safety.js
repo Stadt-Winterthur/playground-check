@@ -42,6 +42,51 @@
   const fields = form => [...form.querySelectorAll('input,textarea')].filter(el =>
     /^(inspection_done_|maintenance_done_|comment_|maintenance_comment_)/.test(el.name));
   forms.forEach(form => {
+    if (form.hasAttribute('data-defect-edit')) {
+      // The edit fields are associated by HTML's form attribute. Photo, mail
+      // and assignment forms remain independent and must never submit edits.
+      const page = form.closest('.defect-workflow');
+      const bar = page.querySelector('[data-defect-save-bar]');
+      const save = bar.querySelector('button');
+      const status = bar.querySelector('[data-defect-save-status]');
+      const priority = form.elements.namedItem('priority');
+      const person = form.elements.namedItem('person_id');
+      const snapshot = () => JSON.stringify([...new FormData(form)]);
+      const initial = snapshot();
+      const initialPerson = person.value;
+      const failed = form.dataset.formError === 'true';
+      let dirty = failed;
+      let submitting = false;
+      const refresh = () => {
+        dirty = failed || snapshot() !== initial;
+        save.disabled = !dirty;
+        status.textContent = dirty ? bar.dataset.dirty : bar.dataset.clean;
+        page.querySelector('[data-priority-hint]').hidden = priority.value !== '2';
+        page.querySelector('[data-assignee-hint]').hidden = !failed && person.value === initialPerson;
+      };
+      const changed = event => { if (event.target.form === form) refresh(); };
+      document.addEventListener('input', changed);
+      document.addEventListener('change', changed);
+      // Re-evaluate restored values on history navigation (bfcache).
+      window.addEventListener('pageshow', () => { submitting = false; refresh(); });
+      form.addEventListener('submit', () => { submitting = true; });
+      page.addEventListener('submit', event => {
+        if (!event.target.hasAttribute('data-defect-independent') || !dirty) return;
+        event.preventDefault();
+        event.stopImmediatePropagation();
+        // A file chosen for a blocked automatic upload must be selectable again.
+        const picker = event.target.querySelector('input[type=file]');
+        if (picker) picker.value = '';
+        status.textContent = bar.dataset.blocked;
+        status.focus({preventScroll: true});
+        status.scrollIntoView({block: 'nearest', behavior: 'instant'});
+      }, true);
+      window.addEventListener('beforeunload', event => {
+        if (dirty && !submitting && !loggingOut) { event.preventDefault(); event.returnValue = ''; }
+      });
+      refresh();
+      return;
+    }
     let dirty = form.dataset.formError === 'true';
     const draft = form.hasAttribute('data-inspection-draft');
     const key = draft ? getKey(form) : null;

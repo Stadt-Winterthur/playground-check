@@ -87,6 +87,76 @@ const { spawn } = require('node:child_process');
         checked++;
       }
     }
+    // Defect task layout and save state across every supported language.
+    for (const lang of ['de','fr','it','rm','en']) {
+      for (const width of [320,390,1280]) {
+        await page.setViewportSize({width,height:800});
+        await page.goto(`${base}/defect-${lang}.html`);
+        const pageWidth = await page.evaluate(() => document.documentElement.scrollWidth);
+        assert.ok(pageWidth <= width + 1, `Defect ${lang} at ${width}px overflows`);
+        const save = page.locator('button[value=save]');
+        assert.equal(await save.isDisabled(), true);
+        const bar = await save.boundingBox();
+        assert.ok(bar.y >= 0 && bar.y + bar.height <= 800, 'Save bar not reachable without scrolling');
+        const sections = await page.locator('.defect-workflow-grid > section').evaluateAll(nodes => nodes.map(n => {
+          const r=n.getBoundingClientRect(); return {x:r.x,y:r.y};
+        }));
+        if (width < 1000) assert.ok(sections[0].y < sections[1].y && sections[1].y < sections[2].y);
+        else assert.ok(sections[0].x < sections[1].x && sections[0].y === sections[1].y);
+        await page.locator('#defect-priority').selectOption('2');
+        assert.equal(await page.locator('[data-priority-hint]').isVisible(),true);
+        assert.equal(await save.isEnabled(),true);
+        await page.locator('#defect-priority').selectOption('3');
+        assert.equal(await save.isDisabled(),true);
+        assert.equal(await page.locator('[data-priority-hint]').isVisible(),false);
+        await page.locator('#defect-person').selectOption('18');
+        assert.equal(await page.locator('[data-assignee-hint]').isVisible(),true);
+        // No SMTP action or navigation when the selected recipient is unsaved.
+        await page.locator('button[value=mail]').click();
+        assert.ok(page.url().endsWith(`defect-${lang}.html`));
+        assert.equal(await page.locator('#defect-person').inputValue(),'18');
+        assert.equal(await page.locator('[data-defect-save-status]').textContent(),
+          await page.locator('[data-defect-save-bar]').getAttribute('data-blocked'));
+        await page.locator('#defect-person').selectOption('17');
+        assert.equal(await save.isDisabled(),true);
+        await page.locator('[name=done]').check();
+        assert.equal(await page.locator('button[value=photo_after]').isDisabled(),true);
+        await page.locator('[name=done]').uncheck();
+        assert.equal(await save.isDisabled(),true);
+      }
+    }
+    await page.goto(`${base}/defect-readonly.html`);
+    assert.equal(await page.locator('[data-defect-edit], [data-defect-independent]').count(),0);
+    await page.goto(`${base}/defect-invalid.html`);
+    assert.equal(await page.locator('button[value=save]').isEnabled(),true);
+    // Actual form submission: only the edited fields, version and intended action.
+    await page.goto(`${base}/defect-de.html`);
+    await page.locator('#defect-description').fill('Neuer Beschrieb');
+    await page.locator('form[data-photo-upload] input[type=file]').first().setInputFiles({
+      name:'test.png', mimeType:'image/png', buffer:Buffer.from([137,80,78,71,13,10,26,10])
+    });
+    assert.ok(page.url().endsWith('defect-de.html'));
+    assert.equal(await page.locator('#defect-description').inputValue(),'Neuer Beschrieb');
+    assert.equal(await page.locator('form[data-photo-upload] input[type=file]').first().inputValue(),'');
+    let submitted;
+    await page.route('**/defect/', async route => {
+      submitted = new URLSearchParams(route.request().postData());
+      await route.fulfill({status:200,body:'Test submission'});
+    });
+    await Promise.all([page.waitForURL('**/defect/'), page.locator('button[value=save]').click()]);
+    assert.equal(submitted.get('action'),'save');
+    assert.equal(submitted.get('record_version'),'7');
+    assert.equal(submitted.get('description'),'Neuer Beschrieb');
+    assert.equal(submitted.get('person_id'),'17');
+    assert.equal(submitted.has('picture'),false);
+    assert.equal(submitted.has('comment'),false);
+    await page.goto(`${base}/defect-de.html`);
+    await Promise.all([page.waitForURL('**/defect/'), page.locator('button[value=mail]').click()]);
+    assert.equal(submitted.get('action'),'mail');
+    assert.equal(submitted.get('tid'),'321');
+    assert.equal(submitted.has('description'),false);
+    assert.equal(submitted.has('person_id'),false);
+    await page.unroute('**/defect/');
     await page.setViewportSize({width:390,height:844});
     await page.goto(`${base}/admin.html`);
     assert.equal(await page.locator('form[data-logout] button:visible').count(),0);
@@ -125,6 +195,9 @@ const { spawn } = require('node:child_process');
     await page.goto(`${base}/inspection-success.html`);
     assert.equal(await page.evaluate(() => Object.keys(sessionStorage).filter(k=>k.startsWith('spk-inspection-draft:')).length),0);
     const noJS = await browser.newPage({javaScriptEnabled:false,viewport:{width:390,height:844}});
+    await noJS.goto(`${base}/defect-de.html`);
+    assert.equal(await noJS.locator('button[value=save]').isEnabled(),true);
+    assert.equal(await noJS.locator('button[value=photo_before]').isVisible(),true);
     await noJS.goto(`${base}/inspection.html`);
     assert.equal(await noJS.locator('[data-inspection-device]:visible').count(),0);
     await noJS.locator('[data-inspection-select]').first().click();

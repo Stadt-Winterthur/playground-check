@@ -67,3 +67,13 @@ def open_device_defects(db: Connection, fid: int) -> list[Mapping[str, Any]]:
 
 def defect_by_tid(db: Connection, tid: int) -> Mapping[str, Any] | None:
     return db.execute(DEFECT_SELECT + " WHERE tid=%s", (tid,)).fetchone()
+
+
+def defect_device_context(db: Connection, fid: int) -> Mapping[str, Any] | None:
+    """Optional location context; a historical defect may outlive its device."""
+    return db.execute("""SELECT g.fid AS device_fid, s.name AS playground_name,
+            t.value AS device_type
+            FROM "gr_v_spielgeraete" g
+            LEFT JOIN "wgr_sp_spielplatz" s ON s.fid=g.fid_spielplatz
+            LEFT JOIN "wgr_sp_spielgeraeteart_tbd" t ON t.id=g.id_geraeteart
+            WHERE g.fid=%s""", (fid,)).fetchone()

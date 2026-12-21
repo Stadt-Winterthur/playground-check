@@ -165,3 +165,41 @@ img.device-map-image{min-width:0}
 .app-error-dialog-actions{display:flex;justify-content:flex-end;margin-top:1.25rem}
 .app-error-dialog-actions .primary-button{box-sizing:border-box;width:100%;min-height:44px;white-space:normal;overflow-wrap:anywhere}
 @media(min-width:600px){.app-error-dialog{padding:1.5rem}.app-error-dialog-actions .primary-button{width:auto}}
+
+/* Defect detail: task-oriented layout; independent forms share no controls. */
+.defect-workflow{gap:.85rem;overflow-wrap:anywhere}
+.defect-workflow .defect-detail-header{display:grid;gap:.65rem}
+.defect-workflow h1{font-size:clamp(1.35rem,2.3vw,2rem);line-height:1.25;max-width:60ch}
+.defect-workflow .defect-location{margin:.35rem 0;font-size:1rem}
+.defect-workflow .defect-badges{align-items:center}
+.defect-workflow .defect-chip-done{background:#e5f4ea;color:#175b34}
+.defect-workflow .defect-chip-assignment,.defect-workflow .defect-chip-neutral{background:#e8eff6;color:#254966}
+.defect-workflow .defect-chip-assignment.defect-chip-done{background:#e5f4ea;color:#175b34}
+.defect-workflow .defect-chip-rejected{background:#fce5e4;color:#9b2522}
+.defect-workflow-grid,.defect-completion-grid,.defect-assignee-fields{display:grid;grid-template-columns:minmax(0,1fr);gap:.85rem;min-width:0}
+.defect-workflow-grid{align-items:start}
+.defect-workflow .defect-section{padding:1rem}
+.defect-workflow .defect-section h2{margin:0 0 .6rem}
+.defect-workflow .field{width:100%;min-width:0;margin-top:.65rem}
+.defect-workflow .field label{margin:0}
+.defect-workflow .defect-subsection{border-top:1px solid var(--line);margin-top:1rem;padding-top:.85rem;min-width:0}
+.defect-workflow .defect-subsection h3,.defect-workflow .defect-history h3{font-size:1rem;margin:0 0 .5rem}
+.defect-workflow .defect-subsection p,.defect-workflow .privacy-hint{margin:.5rem 0}
+.defect-workflow .privacy-hint{font-size:.83rem;padding:.6rem .75rem}
+.defect-workflow .defect-history summary{display:list-item;min-height:44px;padding:.5rem 0}
+.defect-workflow .defect-mini-facts{margin:.6rem 0}
+.defect-workflow .defect-photo-grid{grid-template-columns:repeat(3,minmax(0,1fr));max-width:420px}
+.defect-workflow .defect-photo-icon{width:44px;height:44px;min-height:44px}
+.defect-workflow .defect-photo-actions{flex-wrap:wrap}
+.defect-workflow #defect-edit{display:none}
+.defect-workflow .defect-save-bar{position:sticky;bottom:calc(66px + env(safe-area-inset-bottom,0px));z-index:9;background:white;border:1px solid var(--line);border-radius:12px;padding:.6rem .8rem;box-shadow:0 -3px 16px #172a3a1c;display:grid;gap:.4rem;align-items:center}
+.defect-workflow .defect-save-copy p{margin:0;font-size:.83rem}
+.defect-workflow [data-defect-save-status]{font-weight:700;color:var(--city-ink)}
+.defect-workflow .defect-save-bar button{width:100%;min-height:44px;padding:.55rem .85rem;white-space:normal}
+.defect-workflow :is(input,select,textarea,button,.app-inline-error){scroll-margin-top:85px;scroll-margin-bottom:200px}
+.device-card[id^="device-"]{scroll-margin-top:85px}
+@media(min-width:720px){.defect-workflow .defect-save-bar{display:flex;justify-content:space-between}.defect-workflow .defect-save-bar button{width:auto;flex:none}.defect-workflow .defect-save-copy{min-width:0}}
+@media(min-width:1000px){.defect-workflow-grid{grid-template-columns:minmax(0,1.1fr) minmax(0,1fr)}.defect-completion-workflow,.defect-workflow-grid>.defect-history{grid-column:1/-1}.defect-completion-grid{grid-template-columns:repeat(2,minmax(0,1fr));gap:1.5rem}.defect-completion-grid>.defect-subsection{border-top:0;margin:0;padding:0}.defect-workflow .defect-save-bar{bottom:0}}
+/* Keep the action reachable without covering fields on very short screens. */
+@media(max-height:440px){.defect-workflow .defect-save-bar{position:static}}
+.defect-workflow:not(.defect-photo-enhanced) .defect-photo-submit{position:static!important;width:auto!important;height:auto!important;padding:.5rem!important;clip-path:none;white-space:normal;border:1px solid var(--brand)!important}

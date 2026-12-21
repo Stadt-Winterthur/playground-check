@@ -54,7 +54,20 @@ def build(root):
     render('profile-long','profile.html',{'display_name':'Anna Muster','email':'sehr.lange.funktionsbezeichnung.geoinformation@stadtverwaltung-winterthur.example.org','role':'administrator'})
     render('detail','detail.html',{'playground':PAYLOAD,'is_admin':True})
     render('assigned','assigned.html',{'rows':[{'name':PAYLOAD['name']}],'inspection_mode':True,'inspection_types':[KIND]})
-    render('defect','defect_detail.html',{'tid':321,'defect':{'playdeviceFid':42,'defectDescription':'Schraube locker','responsibleUserFid':17,'assignmentStatus':'zugewiesen'},'users':[{'fid':17,'first_name':'Anna','last_name':'Muster'}],'assigned_name':'Anna Muster','can_respond':True})
+    defect = {'playdeviceFid':42,'defectDescription':'Schraube locker','priority':3,
+              'defectsResponsibleBodyId':1,'responsibleUserFid':17,'assignmentStatus':'zugewiesen',
+              'done':False,'device_context':{'device_fid':42,'playground_name':'Musterpark','device_type':'Klettergerät'}}
+    defect_ctx = {'tid':321,'defect':defect,'saved_defect':defect,'record_version':'7',
+                  'photo_count_before':0,'photo_count_after':0,
+                  'users':[{'fid':17,'first_name':'Anna','last_name':'Muster'},
+                           {'fid':18,'first_name':'Peter','last_name':'Beispiel'}],
+                  'assigned_name':'Anna Muster','can_respond':True}
+    render('defect','defect_detail.html',defect_ctx)
+    for lang in ('de','fr','it','rm','en'):
+        render('defect-'+lang,'defect_detail.html',{**defect_ctx,'user':{**USER,'uiLanguage':lang}})
+    render('defect-readonly','defect_readonly.html',{**defect_ctx,'user':{**USER,'fid':None}})
+    render('defect-invalid','defect_detail.html',{**defect_ctx,'form_error':'Ungültige Eingabe.'})
+
     render('defects','defects.html',{'rows':[{'tid':321,'playground_name':'Musterpark','description':'Schraube locker','priority':1}],'state':'open'})
     render('admin','admin_users.html',{'rows':[{'email':'anna.muster@example.org','first_name':'Anna','last_name':'Muster','active':True,'role':'administrator'}]})
     with patch.object(ui,'require_user',return_value=(USER,None)),patch.object(ui,'playground_only_names_data',return_value=[{'name':PAYLOAD['name']}]),patch.object(ui,'playground_by_name_data',return_value=PAYLOAD):

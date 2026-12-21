@@ -1,6 +1,7 @@
 /* Small, accessible edit controls; the existing photo thumbnails are unchanged. */
 (() => {
   'use strict';
+  document.querySelector('.defect-workflow')?.classList.add('defect-photo-enhanced');
   document.querySelectorAll('form[data-photo-upload]').forEach(form => {
     const picker = form.querySelector('input[type="file"]');
     const button = form.querySelector('button[type="submit"]');

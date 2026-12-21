@@ -1,133 +1,182 @@
-<div class="defect-detail-page">
+{% with current=saved_defect|default:defect %}
+<div class="defect-detail-page defect-workflow">
   <a class="back-link" href="{{ prefix }}/defects/">{% tr "← Zur Mängelübersicht" %}</a>
   <header class="defect-detail-header">
-    <div><p class="eyebrow">{% tr "Mängelbearbeitung" %}</p><h1>{% tr "Mangel" %} {{ tid }}</h1>
-      <p class="muted">{% tr "Spielgerät-FID" %} {{ defect.playdeviceFid }} {% tr "· TID" %} {{ tid }}{% if defect.dateCreation %} {% tr "· Erfasst am" %} {{ defect.dateCreation|date:"d.m.Y" }}{% endif %}{% if defect.createdByName %} · {{ defect.createdByName }}{% endif %}</p>
+    <div>
+      <h1>{% if current.defectDescription %}{{ current.defectDescription }}{% else %}{% tr "Mangel" %} {{ tid }}{% endif %}</h1>
+      <p class="defect-location"><strong>{{ current.device_context.playground_name|ui_default:"Spielplatz unbekannt" }}</strong>
+        {% if current.device_context.device_fid and current.device_context.playground_name %}
+          · <a class="defect-device-link" href="{{ prefix }}/detail/?name={{ current.device_context.playground_name|urlencode }}#device-{{ current.device_context.device_fid }}">{{ current.device_context.device_type|ui_default:"Spielgerät" }}</a>
+        {% else %} · {{ current.device_context.device_type|ui_default:"Spielgerät unbekannt" }}{% endif %}
+      </p>
+      <p class="muted">{% tr "Mangel-Nummer" %} {{ tid }}</p>
     </div>
-    <div class="defect-badges"><span class="defect-chip">{% if defect.done %}{% tr "Erledigt" %}{% else %}{% tr "Offen" %}{% endif %}</span></div>
+    <div class="defect-badges">
+      <span class="defect-chip {% if current.done %}defect-chip-done{% endif %}">{% if current.done %}{% tr "Mangel erledigt" %}{% else %}{% tr "Mangel offen" %}{% endif %}</span>
+      <span class="defect-chip defect-chip-assignment{% if current.assignmentStatus == 'angenommen' %} defect-chip-done{% elif current.assignmentStatus == 'abgelehnt' %} defect-chip-rejected{% endif %}">{% tr "Auftrag:" %} {{ current.assignmentStatus|ui_default:"Nicht zugewiesen"|ui }}</span>
+      {% if current.priority == 1 %}<span class="defect-chip danger">{% tr "A (sofort)" %}</span>{% elif current.priority == 2 %}<span class="defect-chip">{% tr "B (mittelfristig)" %}</span>{% elif current.priority == 3 %}<span class="defect-chip defect-chip-neutral">{% tr "C (im Folgejahr beurteilen)" %}</span>{% endif %}
+    </div>
   </header>
-  {% if saved_action %}<p class="notice" role="status">{% tr "Aktion erfolgreich ausgeführt." %}</p>{% endif %}
-
+  {% if saved_action %}<p class="notice success" role="status">{% tr "Aktion erfolgreich ausgeführt." %}</p>{% endif %}
   {% include "ui_error.html" with message=form_error %}
-  <form data-protect-changes data-form-error="{{ form_error|yesno:'true,false' }}" id="defect-edit" method="post" action="{{ prefix }}/defect/" class="defect-edit-form">
+  {% if not readonly %}
+  <form data-protect-changes data-defect-edit data-form-error="{{ form_error|yesno:'true,false' }}" id="defect-edit" method="post" action="{{ prefix }}/defect/">
     <input type="hidden" name="tid" value="{{ tid }}"><input type="hidden" name="record_version" value="{{ record_version }}">
-    <section class="defect-section defect-description-section" aria-labelledby="defect-description-title">
-      <h2 id="defect-description-title">{% tr "Beschrieb des Mangels" %}</h2>
-      <label for="defect-description">{% tr "Beschreibung" %}</label><textarea id="defect-description" name="description" required maxlength="255" rows="3">{{ defect.defectDescription }}</textarea>
-    </section>
-    <section class="defect-section defect-responsibility-section" aria-labelledby="defect-responsibility-title">
-      <h2 id="defect-responsibility-title">{% tr "Dringlichkeit und Zuständigkeit" %}</h2>
-      <div class="defect-select-grid">
-        <div class="field"><label for="defect-priority">{% tr "Dringlichkeit" %}</label><select id="defect-priority" name="priority">
+  </form>
+  {% endif %}
+  <div class="defect-workflow-grid">
+    <section class="defect-section" aria-labelledby="defect-description-title">
+      <h2 id="defect-description-title">{% tr "Mangel" %}</h2>
+      {% if not readonly %}
+      <label for="defect-description">{% tr "Beschreibung" %}</label>
+      <textarea form="defect-edit" id="defect-description" name="description" required maxlength="255" rows="3">{{ defect.defectDescription }}</textarea>
+<div class="field"><label for="defect-priority">{% tr "Dringlichkeit" %}</label><select form="defect-edit" id="defect-priority" name="priority">
           <option value="0" {% if defect.priority == 0 or defect.priority == -1 %}selected{% endif %}>{% tr "Keine Angabe" %}</option>
           <option value="1" {% if defect.priority == 1 %}selected{% endif %}>{% tr "A (sofort)" %}</option>
           <option value="2" {% if defect.priority == 2 %}selected{% endif %}>{% tr "B (mittelfristig)" %}</option>
           <option value="3" {% if defect.priority == 3 %}selected{% endif %}>{% tr "C (im Folgejahr beurteilen)" %}</option>
         </select></div>
-        <div class="field"><label for="defect-body">{% tr "Zuständigkeit / Typ" %}</label><select id="defect-body" name="body_id">
-          <option value="-1">{% tr "Keine Angabe" %}</option>
-          <option value="1" {% if defect.defectsResponsibleBodyId == 1 %}selected{% endif %}>{% tr "Revier" %}</option>
-          <option value="2" {% if defect.defectsResponsibleBodyId == 2 %}selected{% endif %}>{% tr "Spielplatzverantwortlicher" %}</option>
-          <option value="3" {% if defect.defectsResponsibleBodyId == 3 %}selected{% endif %}>{% tr "Projektleiter" %}</option>
-        </select></div>
-        <div class="field"><label for="defect-person">{% tr "Zuständigkeit / Person" %}</label><select id="defect-person" name="person_id">
-          <option value="-1">{% tr "Keine Person zugewiesen" %}</option>
-          {% for person in users %}<option value="{{ person.fid }}" {% if person.fid == defect.responsibleUserFid %}selected{% endif %}>{{ person.first_name }} {{ person.last_name }}</option>{% endfor %}
-          {% if inactive_assignee %}<option value="{{ defect.responsibleUserFid }}" selected>{{ assigned_name }} {% tr "(nicht mehr aktiv)" %}</option>{% endif %}
-        </select></div>
-      </div>
-      <p class="muted">{% tr "Bei Dringlichkeit B müssen Zuständigkeit und Person ausgewählt werden. Beim Wechsel der zuständigen Person wird der Auftragsstatus zurückgesetzt." %}</p>
-    </section>
-    <div class="defect-detail-columns">
-      <section class="defect-section" aria-labelledby="defect-completion-title">
-        <h2 id="defect-completion-title">{% tr "Erledigung" %}</h2>
-        <label class="defect-check"><input type="checkbox" name="done" {% if defect.done %}checked{% endif %}> {% tr "Mangel erledigt" %}</label>
-        <dl class="defect-mini-facts"><dt>{% tr "Erledigt am" %}</dt><dd>{{ defect.dateDone|date:"d.m.Y"|ui_default:"Noch nicht erledigt" }}</dd><dt>{% tr "Erledigt durch" %}</dt><dd>{{ defect.doneByName|default:"–" }}</dd></dl>
-        <label for="defect-comment">{% tr "Bemerkung zur Erledigung" %}</label><textarea id="defect-comment" name="defect_comment" maxlength="255" rows="3">{{ defect.defectComment }}</textarea>
-      </section>
-      <section class="defect-section" aria-labelledby="defect-assignment-title">
-        <h2 id="defect-assignment-title">{% tr "Auftrag und Zuweisung" %}</h2>
-        <p><span class="defect-chip">{{ defect.assignmentStatus|ui_default:"Nicht zugewiesen"|ui }}</span></p>
-        <dl class="defect-mini-facts"><dt>{% tr "Zuständige Person" %}</dt><dd>{% if defect.responsibleUserFid < 1 %}{% tr "Nicht zugewiesen" %}{% else %}{{ assigned_name }}{% endif %}</dd>
-          <dt>{% tr "Zugewiesen am" %}</dt><dd>{{ defect.dateAssignmentCreated|date:"d.m.Y H:i"|default:"–" }}</dd>
-          <dt>{% tr "Angenommen am" %}</dt><dd>{{ defect.dateAssignmentAccepted|date:"d.m.Y H:i"|default:"–" }}</dd>
-          <dt>{% tr "Abgelehnt am" %}</dt><dd>{{ defect.dateAssignmentRejected|date:"d.m.Y H:i"|default:"–" }}</dd>
-          <dt>{% tr "Bemerkung zum Auftrag" %}</dt><dd>{{ defect.assignmentComment|default:"–" }}</dd></dl>
-      </section>
-    </div>
-    <div class="defect-save-bar"><button type="submit" name="action" value="save">{% tr "Änderungen speichern" %}</button></div>
-  </form>
 
-  {% if can_respond %}<section class="defect-section" aria-labelledby="defect-decision-title">
-    <h2 id="defect-decision-title">{% tr "Eigene Zuweisung beantworten" %}</h2>
-    <p class="muted">{% tr "Nur die zugewiesene Person kann ihren Auftrag annehmen oder ablehnen." %}</p>
-    <form method="post" action="{{ prefix }}/defect/">
-      <input type="hidden" name="tid" value="{{ tid }}">
-      <label for="assignment-comment">{% tr "Bemerkung zum Auftrag (optional)" %}</label><textarea id="assignment-comment" name="comment" maxlength="1000" rows="2">{{ defect.assignmentComment }}</textarea>
-      <div class="defect-actions"><button type="submit" name="action" value="accept">{% tr "Auftrag annehmen" %}</button><button type="submit" name="action" value="reject" class="secondary-button">{% tr "Auftrag ablehnen" %}</button></div>
-    </form>
-  </section>{% endif %}
-  {% if defect.assignmentHistory %}<details class="defect-section defect-history"><summary>{% tr "Zuweisungshistorie (" %}{{ defect.assignmentHistory|length }})</summary>
-    <ol>{% for history in defect.assignmentHistory %}<li><strong>{{ history.changedAt|date:"d.m.Y H:i"|default:"–" }}</strong> · {{ history.previousUserName|ui_default:"Nicht zugewiesen" }} → {{ history.newUserName|ui_default:"Nicht zugewiesen" }}{% if history.changedByName %} {% tr "· durch" %} {{ history.changedByName }}{% endif %}</li>{% endfor %}</ol>
-  </details>{% endif %}
-  <div class="defect-detail-columns">
-    <section class="defect-section" aria-labelledby="defect-photos-title"><h2 id="defect-photos-title">{% tr "Fotos des Mangels" %}</h2>
+      {% else %}<p>{{ defect.defectDescription|default:"–" }}</p>{% endif %}
+    <section class="defect-subsection" aria-labelledby="defect-photos-title"><h3 id="defect-photos-title">{% tr "Fotos des Mangels" %}</h3>
       {% if defect.defectPicsTids %}<div class="defect-photo-grid">{% for photo in defect.defectPicsTids %}
         <div class="defect-photo-item">
           <a href="{{ prefix }}/Defect/Picture/{{ photo }}/" target="_blank" rel="noopener"><img src="{{ prefix }}/Defect/Picture/{{ photo }}/?thumb=true" alt="{% tr "Mängelfoto" %} {{ forloop.counter }}" loading="lazy"></a>
-          <div class="defect-photo-actions">
-            <form method="post" enctype="multipart/form-data" action="{{ prefix }}/defect/" data-photo-upload>
+          {% if not readonly %}<div class="defect-photo-actions">
+            <form data-defect-independent method="post" enctype="multipart/form-data" action="{{ prefix }}/defect/" data-photo-upload>
               <input type="hidden" name="tid" value="{{ tid }}"><input type="hidden" name="replace_tid" value="{{ photo }}">
               <label class="defect-photo-icon" title="{% tr "Foto ersetzen" %}" aria-label="{% tr "Foto ersetzen" %}">↻<input class="defect-photo-file" type="file" name="picture" accept="image/jpeg,image/png" required></label>
               <button class="defect-photo-submit" type="submit" name="action" value="replace_before">{% tr "Ersetzen" %}</button>
             </form>
-            <form method="post" action="{{ prefix }}/defect/" data-photo-delete data-confirm="{% tr "Dieses Foto wirklich löschen?" %}">
+            <form data-defect-independent method="post" action="{{ prefix }}/defect/" data-photo-delete data-confirm="{% tr "Dieses Foto wirklich löschen?" %}">
               <input type="hidden" name="tid" value="{{ tid }}"><input type="hidden" name="photo_tid" value="{{ photo }}">
               <button type="submit" name="action" value="delete_before" class="defect-photo-icon defect-photo-delete" title="{% tr "Foto löschen" %}" aria-label="{% tr "Foto löschen" %}">🗑</button>
             </form>
-          </div>
+          </div>{% endif %}
         </div>{% endfor %}</div>{% else %}<p class="muted">{% tr "Noch keine Fotos vorhanden." %}</p>{% endif %}
+      {% if not readonly %}
+      <p class="muted">{% tr "Maximal 3 Fotos je Bereich (vor und nach Mangelbeseitigung)." %} {% tr "Fotos werden separat gespeichert." %}</p>
       {% include "photo_privacy_hint.html" %}
-      <p class="muted">{% tr "Maximal 3 Fotos je Bereich (vor und nach Mangelbeseitigung)." %}</p>
-      {% if photo_count_before < 3 %}<form method="post" enctype="multipart/form-data" action="{{ prefix }}/defect/" class="defect-photo-add" data-photo-upload>
+      {% endif %}
+      {% if not readonly and photo_count_before < 3 %}<form data-defect-independent method="post" enctype="multipart/form-data" action="{{ prefix }}/defect/" class="defect-photo-add" data-photo-upload>
         <input type="hidden" name="tid" value="{{ tid }}">
         <label class="defect-photo-add-label" title="{% tr "Foto hinzufügen (JPEG/PNG, max. 10 MiB)" %}">+ {% tr "Foto hinzufügen" %}<input class="defect-photo-file" type="file" name="picture" accept="image/jpeg,image/png" required></label>
         <button class="defect-photo-submit" type="submit" name="action" value="photo_before">{% tr "Foto hochladen" %}</button>
       </form>{% endif %}
     </section>
-    <section class="defect-section" aria-labelledby="defect-after-title"><h2 id="defect-after-title">{% tr "Fotos nach Mangelbeseitigung" %}</h2>
+
+    </section>
+    <section class="defect-section" aria-labelledby="defect-assignment-title">
+      <h2 id="defect-assignment-title">{% tr "Auftrag und Zuweisung" %}</h2>
+      {% if not readonly %}
+      <div class="defect-assignee-fields">
+<div class="field"><label for="defect-body">{% tr "Zuständigkeit / Typ" %}</label><select form="defect-edit" id="defect-body" name="body_id">
+          <option value="-1">{% tr "Keine Angabe" %}</option>
+          <option value="1" {% if defect.defectsResponsibleBodyId == 1 %}selected{% endif %}>{% tr "Revier" %}</option>
+          <option value="2" {% if defect.defectsResponsibleBodyId == 2 %}selected{% endif %}>{% tr "Spielplatzverantwortlicher" %}</option>
+          <option value="3" {% if defect.defectsResponsibleBodyId == 3 %}selected{% endif %}>{% tr "Projektleiter" %}</option>
+        </select></div>
+        <div class="field"><label for="defect-person">{% tr "Zuständigkeit / Person" %}</label><select form="defect-edit" id="defect-person" name="person_id">
+          <option value="-1">{% tr "Keine Person zugewiesen" %}</option>
+          {% for person in users %}<option value="{{ person.fid }}" {% if person.fid == defect.responsibleUserFid %}selected{% endif %}>{{ person.first_name }} {{ person.last_name }}</option>{% endfor %}
+          {% if inactive_assignee %}<option value="{{ defect.responsibleUserFid }}" selected>{{ assigned_name }} {% tr "(nicht mehr aktiv)" %}</option>{% endif %}
+        </select></div>
+
+      </div>
+      <p class="muted" data-priority-hint>{% tr "Bei Dringlichkeit B sind Zuständigkeit und Person erforderlich." %}</p>
+      <p class="muted" data-assignee-hint>{% tr "Beim Wechsel der zuständigen Person wird der Auftragsstatus zurückgesetzt." %}</p>
+      {% else %}
+      <dl class="defect-mini-facts"><dt>{% tr "Zuständigkeit / Typ" %}</dt><dd>{% if defect.defectsResponsibleBodyId == 1 %}{% tr "Revier" %}{% elif defect.defectsResponsibleBodyId == 2 %}{% tr "Spielplatzverantwortlicher" %}{% elif defect.defectsResponsibleBodyId == 3 %}{% tr "Projektleiter" %}{% else %}{% tr "Keine Angabe" %}{% endif %}</dd></dl>
+      {% endif %}
+      <dl class="defect-mini-facts">
+        <dt>{% tr "Auftragsstatus" %}</dt><dd>{{ current.assignmentStatus|ui_default:"Nicht zugewiesen"|ui }}</dd>
+        <dt>{% tr "Zuständige Person" %}</dt><dd>{% if saved_assigned_name %}{{ saved_assigned_name|ui }}{% else %}{{ assigned_name|ui_default:"Nicht zugewiesen" }}{% endif %}</dd>
+        {% if current.dateAssignmentCreated %}<dt>{% tr "Zugewiesen am" %}</dt><dd>{{ current.dateAssignmentCreated|date:"d.m.Y H:i" }}</dd>{% endif %}
+        {% if current.dateAssignmentAccepted %}<dt>{% tr "Angenommen am" %}</dt><dd>{{ current.dateAssignmentAccepted|date:"d.m.Y H:i" }}</dd>{% endif %}
+        {% if current.dateAssignmentRejected %}<dt>{% tr "Abgelehnt am" %}</dt><dd>{{ current.dateAssignmentRejected|date:"d.m.Y H:i" }}</dd>{% endif %}
+        {% if current.assignmentComment %}<dt>{% tr "Bemerkung zum Auftrag" %}</dt><dd>{{ current.assignmentComment }}</dd>{% endif %}
+      </dl>
+  {% if can_respond and not readonly %}<section class="defect-subsection" aria-labelledby="defect-decision-title">
+    <h3 id="defect-decision-title">{% tr "Eigene Zuweisung beantworten" %}</h3>
+    <form data-defect-independent method="post" action="{{ prefix }}/defect/">
+      <input type="hidden" name="tid" value="{{ tid }}">
+      <label for="assignment-comment">{% tr "Bemerkung zum Auftrag (optional)" %}</label><textarea id="assignment-comment" name="comment" maxlength="1000" rows="2">{{ current.assignmentComment }}</textarea>
+      <div class="defect-actions"><button type="submit" name="action" value="accept">{% tr "Auftrag annehmen" %}</button><button type="submit" name="action" value="reject" class="secondary-button">{% tr "Auftrag ablehnen" %}</button></div>
+    </form>
+  </section>{% endif %}
+  <section class="defect-subsection" aria-labelledby="defect-mail-title"><h3 id="defect-mail-title">{% tr "Infomail" %}</h3>
+    {% if defect.infoMailSentAt %}<p>{% tr "Letzter Versand:" %} {{ defect.infoMailSentAt|date:"d.m.Y H:i" }}{% if defect.infoMailRecipientName %} · {{ defect.infoMailRecipientName }}{% endif %}</p>{% else %}<p class="muted">{% tr "Noch keine Infomail versendet." %}</p>{% endif %}
+    {% if not readonly %}<form data-defect-independent method="post" action="{{ prefix }}/defect/"><input type="hidden" name="tid" value="{{ tid }}">
+      <button type="submit" name="action" value="mail" class="secondary-button" {% if current.responsibleUserFid < 1 %}disabled{% endif %}>{% tr "Infomail senden" %}</button>
+    </form>
+    {% include "defect_mail_error.html" %}
+    <p class="muted">{% tr "Die Infomail wird an die aktuell zugewiesene Person gesendet. Nicht gespeicherte Änderungen werden dabei nicht übernommen." %}</p>
+    <p class="muted">{% if current.responsibleUserFid > 0 %}{% tr "Empfänger:" %} {{ saved_assigned_name|default:assigned_name }}{% else %}{% tr "Bitte weisen Sie dem Mangel zuerst eine zuständige Person zu und speichern Sie die Änderung." %}{% endif %}</p>{% endif %}
+  </section>
+    </section>
+    <section class="defect-section defect-completion-workflow" aria-labelledby="defect-completion-title">
+      <h2 id="defect-completion-title">{% tr "Mangel erledigen" %}</h2>
+      <div class="defect-completion-grid">
+        <div>
+          {% if not readonly %}
+          <label class="defect-check"><input form="defect-edit" type="checkbox" name="done" {% if defect.done %}checked{% endif %}> {% tr "Mangel erledigt" %}</label>
+          <label for="defect-comment">{% tr "Bemerkung zur Erledigung" %}</label>
+          <textarea form="defect-edit" id="defect-comment" name="defect_comment" maxlength="255" rows="3">{{ defect.defectComment }}</textarea>
+          {% else %}<p>{{ defect.defectComment|default:"–" }}</p>{% endif %}
+          {% if current.done %}<dl class="defect-mini-facts"><dt>{% tr "Erledigt am" %}</dt><dd>{{ current.dateDone|date:"d.m.Y"|default:"–" }}</dd><dt>{% tr "Erledigt durch" %}</dt><dd>{{ current.doneByName|default:"–" }}</dd></dl>{% endif %}
+        </div>
+    <section class="defect-subsection" aria-labelledby="defect-after-title"><h3 id="defect-after-title">{% tr "Fotos nach Mangelbeseitigung" %}</h3>
       {% if defect.defectPicsAfterFixingTids %}<div class="defect-photo-grid">{% for photo in defect.defectPicsAfterFixingTids %}
         <div class="defect-photo-item">
           <a href="{{ prefix }}/Defect/Picture/{{ photo }}/" target="_blank" rel="noopener"><img src="{{ prefix }}/Defect/Picture/{{ photo }}/?thumb=true" alt="{% tr "Foto nach Beseitigung" %} {{ forloop.counter }}" loading="lazy"></a>
-          <div class="defect-photo-actions">
-            <form method="post" enctype="multipart/form-data" action="{{ prefix }}/defect/" data-photo-upload>
+          {% if not readonly %}<div class="defect-photo-actions">
+            <form data-defect-independent method="post" enctype="multipart/form-data" action="{{ prefix }}/defect/" data-photo-upload>
               <input type="hidden" name="tid" value="{{ tid }}"><input type="hidden" name="replace_tid" value="{{ photo }}">
               <label class="defect-photo-icon" title="{% tr "Foto ersetzen" %}" aria-label="{% tr "Foto ersetzen" %}">↻<input class="defect-photo-file" type="file" name="picture" accept="image/jpeg,image/png" required></label>
               <button class="defect-photo-submit" type="submit" name="action" value="replace_after">{% tr "Ersetzen" %}</button>
             </form>
-            <form method="post" action="{{ prefix }}/defect/" data-photo-delete data-confirm="{% tr "Dieses Foto wirklich löschen?" %}">
+            <form data-defect-independent method="post" action="{{ prefix }}/defect/" data-photo-delete data-confirm="{% tr "Dieses Foto wirklich löschen?" %}">
               <input type="hidden" name="tid" value="{{ tid }}"><input type="hidden" name="photo_tid" value="{{ photo }}">
               <button type="submit" name="action" value="delete_after" class="defect-photo-icon defect-photo-delete" title="{% tr "Foto löschen" %}" aria-label="{% tr "Foto löschen" %}">🗑</button>
             </form>
-          </div>
+          </div>{% endif %}
         </div>{% endfor %}</div>{% else %}<p class="muted">{% tr "Noch keine Fotos vorhanden." %}</p>{% endif %}
-      {% include "photo_privacy_hint.html" %}
-      {% if not defect.done %}<p class="muted">{% tr "Fotos nach Mangelbeseitigung können erst hochgeladen werden, nachdem «Mangel erledigt» angekreuzt und gespeichert wurde." %}</p>{% endif %}
-      {% if photo_count_after < 3 %}<form method="post" enctype="multipart/form-data" action="{{ prefix }}/defect/" class="defect-photo-add" data-photo-upload>
+      {% if not readonly and not current.done %}<p class="muted">{% tr "Fotos nach Mangelbeseitigung können erst hochgeladen werden, nachdem «Mangel erledigt» angekreuzt und gespeichert wurde." %}</p>{% endif %}
+      {% if not readonly and photo_count_after < 3 %}<form data-defect-independent method="post" enctype="multipart/form-data" action="{{ prefix }}/defect/" class="defect-photo-add" data-photo-upload>
         <input type="hidden" name="tid" value="{{ tid }}">
-        <label class="defect-photo-add-label" title="{% tr "Foto hinzufügen (JPEG/PNG, max. 10 MiB)" %}">+ {% tr "Foto hinzufügen" %}<input class="defect-photo-file" type="file" name="picture" accept="image/jpeg,image/png" required {% if not defect.done %}disabled{% endif %}></label>
-        <button class="defect-photo-submit" type="submit" name="action" value="photo_after" {% if not defect.done %}disabled{% endif %}>{% tr "Foto hochladen" %}</button>
+        <label class="defect-photo-add-label" title="{% tr "Foto hinzufügen (JPEG/PNG, max. 10 MiB)" %}">+ {% tr "Foto hinzufügen" %}<input class="defect-photo-file" type="file" name="picture" accept="image/jpeg,image/png" required {% if not current.done %}disabled{% endif %}></label>
+        <button class="defect-photo-submit" type="submit" name="action" value="photo_after" {% if not current.done %}disabled{% endif %}>{% tr "Foto hochladen" %}</button>
       </form>{% endif %}
     </section>
-  </div>
-  <section class="defect-section" aria-labelledby="defect-mail-title"><h2 id="defect-mail-title">{% tr "Infomail" %}</h2>
-    {% if defect.infoMailSentAt %}<p>{% tr "Letzter Versand:" %} {{ defect.infoMailSentAt|date:"d.m.Y H:i" }}{% if defect.infoMailRecipientName %} · {{ defect.infoMailRecipientName }}{% endif %}</p>{% else %}<p class="muted">{% tr "Noch keine Infomail versendet." %}</p>{% endif %}
-    <form method="post" action="{{ prefix }}/defect/"><input type="hidden" name="tid" value="{{ tid }}">
-      <button type="submit" name="action" value="mail" class="secondary-button" {% if defect.responsibleUserFid < 1 %}disabled{% endif %}>{% tr "Infomail senden" %}</button>
-    </form>
-    {% include "defect_mail_error.html" %}
-    <p class="muted">{% tr "Die Infomail wird an die aktuell zugewiesene Person gesendet. Nicht gespeicherte Änderungen werden dabei nicht übernommen." %}</p>
-  </section>
-</div>
 
-<script defer src="{{ prefix }}/static/js/defect-photo-actions.js"></script>
+      </div>
+    </section>
+    <details class="defect-section defect-history">
+      <summary>{% tr "Verlauf und Metadaten" %}{% if defect.assignmentHistory %} ({{ defect.assignmentHistory|length }}){% endif %}</summary>
+      <dl class="defect-mini-facts">
+        <dt>{% tr "Mangel-Nummer" %} (TID)</dt><dd>{{ tid }}</dd>
+        <dt>{% tr "Spielgerät-FID" %}</dt><dd>{{ defect.playdeviceFid }}</dd>
+        <dt>{% tr "Erfasst am" %}</dt><dd>{{ defect.dateCreation|date:"d.m.Y"|default:"–" }}</dd>
+        <dt>{% tr "Erfasst durch" %}</dt><dd>{{ defect.createdByName|default:"–" }}</dd>
+      </dl>
+  {% if defect.assignmentHistory %}<h3>{% tr "Zuweisungshistorie (" %}{{ defect.assignmentHistory|length }})</h3>
+    <ol>{% for history in defect.assignmentHistory %}<li><strong>{{ history.changedAt|date:"d.m.Y H:i"|default:"–" }}</strong> · {{ history.previousUserName|ui_default:"Nicht zugewiesen" }} → {{ history.newUserName|ui_default:"Nicht zugewiesen" }}{% if history.changedByName %} {% tr "· durch" %} {{ history.changedByName }}{% endif %}</li>{% endfor %}</ol>
+  {% endif %}
+
+    </details>
+  </div>
+  {% if not readonly %}
+  <div class="defect-save-bar" data-defect-save-bar
+       data-clean="{% tr "Keine ungespeicherten Änderungen." %}"
+       data-dirty="{% tr "Ungespeicherte Änderungen." %}"
+       data-blocked="{% tr "Bitte zuerst die Änderungen speichern oder rückgängig machen." %}">
+    <div class="defect-save-copy">
+      <p role="status" aria-live="polite" tabindex="-1" data-defect-save-status>{% tr "Mängeldaten speichern" %}</p>
+      <p class="muted">{% tr "Fotos, Auftragsantwort und Infomail sind separate Aktionen." %}</p>
+    </div>
+    <button form="defect-edit" type="submit" name="action" value="save">{% tr "Änderungen speichern" %}</button>
+  </div>
+  {% endif %}
+</div>
+{% if not readonly %}<script defer src="{{ prefix }}/static/js/defect-photo-actions.js"></script>{% endif %}
+{% endwith %}

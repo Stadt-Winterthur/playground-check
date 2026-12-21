@@ -16,7 +16,7 @@
   <div class="playground-tab-panel playground-tab-devices" id="devices">
 <h2>{% tr "Spielgeräte" %} <span class="muted">({{ playground.playdevices|length }})</span></h2>
 <div class="device-grid">{% for device in playground.playdevices %}{% with p=device.properties %}
-<article class="device-card device-card--structured">
+<article class="device-card device-card--structured" id="device-{{ p.fid }}">
   <div class="device-card-title"><div><h3>{{ p.type.description|default:p.type.name|ui_default:'Spielgerät' }}</h3><p class="device-subtitle">{{ p.type.name|ui_default:'Spielgerät' }}</p></div>
   {% if p.hasOpenDefects %}<span class="status warning">{% tr "Offene Mängel" %}</span>{% endif %}
   {% if p.notToBeChecked %}<span class="status">{% tr "Nicht zu prüfen" %}</span>{% elif p.cannotBeChecked %}<span class="status">{% tr "Nicht prüfbar" %}</span>{% endif %}</div>

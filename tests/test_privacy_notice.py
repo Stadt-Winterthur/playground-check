@@ -142,12 +142,15 @@ class PrivacyNoticeTests(unittest.TestCase):
         self.assertLess(html.index('insbesondere Kinder'), html.index('>Foto ersetzen</button>'))
         self.assertIn('Foto-Metadaten', html)
 
-    def test_both_defect_photo_uploads_show_photo_hint(self):
+    def test_shared_defect_photo_hint_precedes_both_uploads(self):
         html = python_ui.ENGINE.get_template('defect_detail.html').render(Context({
             'prefix': '/spk', 'tid': 42, 'defect': {'responsibleUserFid': -1},
+            'photo_count_before': 0, 'photo_count_after': 0,
         }))
-        self.assertEqual(PageLinks(html).links.count('/spk/privacy/#fotos'), 2)
-        self.assertEqual(html.count('insbesondere Kinder'), 2)
+        self.assertEqual(PageLinks(html).links.count('/spk/privacy/#fotos'), 1)
+        self.assertEqual(html.count('insbesondere Kinder'), 1)
+        for action in ('photo_before', 'photo_after'):
+            self.assertLess(html.index('insbesondere Kinder'), html.index(f'value="{action}"'))
 
     def test_push_notice_precedes_activation_and_explains_logout_limit(self):
         configured = replace(python_ui.settings, service_worker_enabled=True, vapid_public_key='public-test-key')

@@ -183,9 +183,11 @@ class DefectEditor:
                 return self._mail_detail_unavailable(mail_error, status)
             return self.render('error.html', {'message': 'Mangel nicht gefunden.', 'private': True, 'user': self.user}, status=404)
         context = defect_edit_context(data, users, form_values)
+        saved = defect_edit_context(data, users)
+        context.update(saved_defect=data, saved_assigned_name=saved['assigned_name'])
         edited = context['defect']
         context.update(photo_count_before=len(edited.get('defectPicsTids') or []), photo_count_after=len(edited.get('defectPicsAfterFixingTids') or []), tid=self.tid, form_error=form_error, mail_error=mail_error, record_version=row.get('record_version') or '',
-                       can_respond=(edited['responsibleUserFid'] == self.user.get('fid') and edited['assignmentStatus'] != 'angenommen'), private=True, user=self.user,
+                       can_respond=(data['responsibleUserFid'] == self.user.get('fid') and data['assignmentStatus'] != 'angenommen'), private=True, user=self.user,
                        saved_action=not mail_error and self.request.GET.get('saved') in {'save', 'mail', 'accept', 'reject', 'photo_before', 'photo_after', 'replace_before', 'replace_after', 'delete_before', 'delete_after'})
         return self.render('defect_readonly.html' if 'fid' in self.user and self.user['fid'] is None else 'defect_detail.html', context, status=status)
 
