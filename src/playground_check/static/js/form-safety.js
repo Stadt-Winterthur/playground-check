@@ -53,16 +53,28 @@
       const person = form.elements.namedItem('person_id');
       const snapshot = () => JSON.stringify([...new FormData(form)]);
       const initial = snapshot();
-      const initialPerson = person.value;
+      const body = form.elements.namedItem('body_id');
+      const savedPerson = Number(person.dataset.savedPerson) > 0 ? person.dataset.savedPerson : '-1';
+      const savedBody = ['1','2','3'].includes(body.dataset.savedBody) ? body.dataset.savedBody : '-1';
+      const savedAssignee = page.querySelector('[data-saved-assignee]');
+      const nextSaved = page.querySelector('[data-next-step-saved]');
+      const nextDirty = page.querySelector('[data-next-step-dirty]');
       const failed = form.dataset.formError === 'true';
       let dirty = failed;
       let submitting = false;
       const refresh = () => {
         dirty = failed || snapshot() !== initial;
         save.disabled = !dirty;
+        save.textContent = dirty ? bar.dataset.dirtyButton : bar.dataset.cleanButton;
+        bar.dataset.state = dirty ? 'dirty' : 'clean';
         status.textContent = dirty ? bar.dataset.dirty : bar.dataset.clean;
+        if (savedAssignee) savedAssignee.hidden = person.value === savedPerson && body.value === savedBody;
+        if (nextSaved && nextDirty) {
+          nextSaved.hidden = dirty;
+          nextDirty.hidden = !dirty;
+        }
         page.querySelector('[data-priority-hint]').hidden = priority.value !== '2';
-        page.querySelector('[data-assignee-hint]').hidden = !failed && person.value === initialPerson;
+        page.querySelector('[data-assignee-hint]').hidden = person.value === savedPerson;
       };
       const changed = event => { if (event.target.form === form) refresh(); };
       document.addEventListener('input', changed);
@@ -77,6 +89,7 @@
         // A file chosen for a blocked automatic upload must be selectable again.
         const picker = event.target.querySelector('input[type=file]');
         if (picker) picker.value = '';
+        bar.dataset.state = 'blocked';
         status.textContent = bar.dataset.blocked;
         status.focus({preventScroll: true});
         status.scrollIntoView({block: 'nearest', behavior: 'instant'});

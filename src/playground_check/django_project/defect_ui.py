@@ -10,7 +10,7 @@ from playground_check.defect_detail_reads import DefectDetailReads
 from playground_check.mail_errors import MailFailure, gui_mail_message
 from playground_check.upload_limits import IMAGE_MAX_BYTES, UPLOAD_REQUEST_MAX_BYTES
 from . import defect_commands, defect_native
-from .defect_forms import DefectFormError, defect_update_payload, defect_edit_context
+from .defect_forms import DefectFormError, defect_update_payload, defect_edit_context, defect_detail_presentation
 from .ui_command_adapter import invoke, invoke_upload
 
 LOGGER = logging.getLogger(__name__)
@@ -185,9 +185,11 @@ class DefectEditor:
         context = defect_edit_context(data, users, form_values)
         saved = defect_edit_context(data, users)
         context.update(saved_defect=data, saved_assigned_name=saved['assigned_name'])
+        can_respond = (data['responsibleUserFid'] == self.user.get('fid') and data['assignmentStatus'] != 'angenommen')
+        context.update(defect_detail_presentation(data, can_respond))
         edited = context['defect']
         context.update(photo_count_before=len(edited.get('defectPicsTids') or []), photo_count_after=len(edited.get('defectPicsAfterFixingTids') or []), tid=self.tid, form_error=form_error, mail_error=mail_error, record_version=row.get('record_version') or '',
-                       can_respond=(data['responsibleUserFid'] == self.user.get('fid') and data['assignmentStatus'] != 'angenommen'), private=True, user=self.user,
+                       can_respond=can_respond, private=True, user=self.user,
                        saved_action=not mail_error and self.request.GET.get('saved') in {'save', 'mail', 'accept', 'reject', 'photo_before', 'photo_after', 'replace_before', 'replace_after', 'delete_before', 'delete_after'})
         return self.render('defect_readonly.html' if 'fid' in self.user and self.user['fid'] is None else 'defect_detail.html', context, status=status)
 

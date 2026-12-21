@@ -57,3 +57,87 @@ def defect_edit_context(data, users, form_values=None):
         assigned_name = "Nicht zugewiesen" if data["responsibleUserFid"] < 1 else f"FID {data['responsibleUserFid']}"
     return {"defect": data, "users": users, "assigned_name": assigned_name,
             "inactive_assignee": data["responsibleUserFid"] > 0 and not assigned_user}
+
+
+def _event_date(value):
+    """Transfer timestamps are local Winterthur time; do not invent a time for dates."""
+    from datetime import date, datetime
+    from playground_check.business_time import BUSINESS_ZONE
+
+    if isinstance(value, datetime):
+        return value.astimezone(BUSINESS_ZONE).replace(tzinfo=None) if value.tzinfo else value
+    return value if isinstance(value, date) else None
+
+
+def defect_detail_presentation(saved, can_respond=False):
+    """Read-only presentation of the stored state, not a workflow transition.
+
+    No deadline, follow-up inspection, notification obligation or closure rule
+    is derived from urgency. The available actions remain unchanged.
+    """
+    from datetime import date, datetime, time
+
+    fid = saved.get("responsibleUserFid") or -1
+    status = saved.get("assignmentStatus") or ""
+    if saved.get("done"):
+        step = ("Mangel erledigt", "Der Mangel ist als erledigt gespeichert.", "")
+    elif fid < 1:
+        step = ("Zuständigkeit prüfen", "Es ist keine verantwortliche Person zugewiesen.", "defect-assignment-title")
+    elif status == "abgelehnt":
+        step = ("Zuständigkeit prüfen", "Der Auftrag wurde abgelehnt.", "defect-assignment-title")
+    elif status == "zugewiesen":
+        if can_respond:
+            step = ("Auftrag beantworten", "Sie können die Zuweisung annehmen oder ablehnen.", "defect-decision-title")
+        else:
+            step = ("Auftragsantwort prüfen", "Der Auftrag ist zugewiesen, aber noch nicht angenommen.", "defect-assignment-title")
+    elif status == "angenommen":
+        step = ("Bearbeitungsstand prüfen", "Der Auftrag wurde angenommen. Die Erledigung kann dokumentiert werden, sobald der Mangel behoben ist.", "defect-completion-title")
+    else:
+        step = ("Auftragsstatus prüfen", "Der Auftragsstatus ist nicht eindeutig.", "defect-assignment-title")
+
+    events = []
+
+    def add(kind, label, when, **details):
+        when = _event_date(when)
+        events.append({"kind": kind, "label": label, "when": when,
+                       "has_time": isinstance(when, datetime), **details})
+
+    def sort_key(event):
+        when = event["when"]
+        if isinstance(when, datetime):
+            return when
+        if isinstance(when, date):
+            return datetime.combine(when, time.min)
+        return datetime.min
+
+    def person(name, person_fid):
+        if name:
+            return name
+        return f"FID {person_fid}" if person_fid and person_fid > 0 else ""
+
+    history = saved.get("assignmentHistory") or []
+    for change in history:
+        add("assignment", "Zuweisung geändert", change.get("changedAt"),
+            previous=person(change.get("previousUserName"), change.get("previousUserFid")),
+            new=person(change.get("newUserName"), change.get("newUserFid")),
+            actor=person(change.get("changedByName"), change.get("changedByFid")))
+    # The current assignment timestamp is a fallback for old records without a
+    # matching latest history entry. Do not count both as separate events.
+    latest = max(history, key=lambda h: sort_key({"when": _event_date(h.get("changedAt"))}), default={})
+    if (fid > 0 and saved.get("dateAssignmentCreated")
+            and latest.get("newUserFid") != fid):
+        add("assigned", "Aktuelle Zuweisung", saved["dateAssignmentCreated"])
+    if status == "angenommen" and saved.get("dateAssignmentAccepted"):
+        add("accepted", "Auftrag angenommen", saved["dateAssignmentAccepted"])
+    if status == "abgelehnt" and saved.get("dateAssignmentRejected"):
+        add("rejected", "Auftrag abgelehnt", saved["dateAssignmentRejected"])
+    if saved.get("infoMailSentAt"):
+        add("mail", "Letzter dokumentierter Mailversand", saved["infoMailSentAt"],
+            recipient=saved.get("infoMailRecipientName"))
+    if saved.get("done") and saved.get("dateDone"):
+        add("done", "Mangel erledigt", saved["dateDone"], actor=saved.get("doneByName"))
+    if saved.get("dateCreation"):
+        add("created", "Mangel erfasst", saved["dateCreation"], actor=saved.get("createdByName"))
+    events.sort(key=sort_key, reverse=True)
+    return {"next_step": {"label": step[0], "detail": step[1], "anchor": step[2]},
+            "defect_events": events}

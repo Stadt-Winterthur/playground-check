@@ -9,7 +9,7 @@
           · <a class="defect-device-link" href="{{ prefix }}/detail/?name={{ current.device_context.playground_name|urlencode }}#device-{{ current.device_context.device_fid }}">{{ current.device_context.device_type|ui_default:"Spielgerät" }}</a>
         {% else %} · {{ current.device_context.device_type|ui_default:"Spielgerät unbekannt" }}{% endif %}
       </p>
-      <p class="muted">{% tr "Mangel-Nummer" %} {{ tid }}</p>
+      <p class="muted">{% tr "Mangel-Nummer" %} {{ tid }}{% if current.dateCreation %} · {% tr "Erfasst am" %} {{ current.dateCreation|date:"d.m.Y" }}{% endif %}</p>
     </div>
     <div class="defect-badges">
       <span class="defect-chip {% if current.done %}defect-chip-done{% endif %}">{% if current.done %}{% tr "Mangel erledigt" %}{% else %}{% tr "Mangel offen" %}{% endif %}</span>
@@ -17,6 +17,22 @@
       {% if current.priority == 1 %}<span class="defect-chip danger">{% tr "A (sofort)" %}</span>{% elif current.priority == 2 %}<span class="defect-chip">{% tr "B (mittelfristig)" %}</span>{% elif current.priority == 3 %}<span class="defect-chip defect-chip-neutral">{% tr "C (im Folgejahr beurteilen)" %}</span>{% endif %}
     </div>
   </header>
+  {% if next_step and not readonly %}
+  <aside class="defect-next-step" aria-labelledby="defect-next-title">
+    <span class="defect-next-icon" aria-hidden="true">→</span>
+    <div>
+      <h2 id="defect-next-title">{% tr "Nächster Schritt" %}</h2>
+      <div data-next-step-saved>
+        <strong>{% if next_step.anchor %}<a href="#{{ next_step.anchor }}">{{ next_step.label|ui }}</a>{% else %}{{ next_step.label|ui }}{% endif %}</strong>
+        <p>{{ next_step.detail|ui }}</p>
+      </div>
+      <div data-next-step-dirty hidden>
+        <strong>{% tr "Änderungen speichern" %}</strong>
+        <p>{% tr "Der angezeigte Status beruht auf den gespeicherten Angaben." %}</p>
+      </div>
+    </div>
+  </aside>
+  {% endif %}
   {% if saved_action %}<p class="notice success" role="status">{% tr "Aktion erfolgreich ausgeführt." %}</p>{% endif %}
   {% include "ui_error.html" with message=form_error %}
   {% if not readonly %}
@@ -67,16 +83,16 @@
 
     </section>
     <section class="defect-section" aria-labelledby="defect-assignment-title">
-      <h2 id="defect-assignment-title">{% tr "Auftrag und Zuweisung" %}</h2>
+      <h2 id="defect-assignment-title">{% tr "Auftrag" %}</h2>
       {% if not readonly %}
       <div class="defect-assignee-fields">
-<div class="field"><label for="defect-body">{% tr "Zuständigkeit / Typ" %}</label><select form="defect-edit" id="defect-body" name="body_id">
+<div class="field"><label for="defect-body">{% tr "Zuständigkeitsbereich" %}</label><select form="defect-edit" id="defect-body" name="body_id" data-saved-body="{{ current.defectsResponsibleBodyId }}">
           <option value="-1">{% tr "Keine Angabe" %}</option>
           <option value="1" {% if defect.defectsResponsibleBodyId == 1 %}selected{% endif %}>{% tr "Revier" %}</option>
           <option value="2" {% if defect.defectsResponsibleBodyId == 2 %}selected{% endif %}>{% tr "Spielplatzverantwortlicher" %}</option>
           <option value="3" {% if defect.defectsResponsibleBodyId == 3 %}selected{% endif %}>{% tr "Projektleiter" %}</option>
         </select></div>
-        <div class="field"><label for="defect-person">{% tr "Zuständigkeit / Person" %}</label><select form="defect-edit" id="defect-person" name="person_id">
+        <div class="field"><label for="defect-person">{% tr "Verantwortliche Person" %}</label><select form="defect-edit" id="defect-person" name="person_id" data-saved-person="{{ current.responsibleUserFid }}">
           <option value="-1">{% tr "Keine Person zugewiesen" %}</option>
           {% for person in users %}<option value="{{ person.fid }}" {% if person.fid == defect.responsibleUserFid %}selected{% endif %}>{{ person.first_name }} {{ person.last_name }}</option>{% endfor %}
           {% if inactive_assignee %}<option value="{{ defect.responsibleUserFid }}" selected>{{ assigned_name }} {% tr "(nicht mehr aktiv)" %}</option>{% endif %}
@@ -86,16 +102,16 @@
       <p class="muted" data-priority-hint>{% tr "Bei Dringlichkeit B sind Zuständigkeit und Person erforderlich." %}</p>
       <p class="muted" data-assignee-hint>{% tr "Beim Wechsel der zuständigen Person wird der Auftragsstatus zurückgesetzt." %}</p>
       {% else %}
-      <dl class="defect-mini-facts"><dt>{% tr "Zuständigkeit / Typ" %}</dt><dd>{% if defect.defectsResponsibleBodyId == 1 %}{% tr "Revier" %}{% elif defect.defectsResponsibleBodyId == 2 %}{% tr "Spielplatzverantwortlicher" %}{% elif defect.defectsResponsibleBodyId == 3 %}{% tr "Projektleiter" %}{% else %}{% tr "Keine Angabe" %}{% endif %}</dd></dl>
+      <dl class="defect-mini-facts"><dt>{% tr "Zuständigkeitsbereich" %}</dt><dd>{% if defect.defectsResponsibleBodyId == 1 %}{% tr "Revier" %}{% elif defect.defectsResponsibleBodyId == 2 %}{% tr "Spielplatzverantwortlicher" %}{% elif defect.defectsResponsibleBodyId == 3 %}{% tr "Projektleiter" %}{% else %}{% tr "Keine Angabe" %}{% endif %}</dd></dl>
       {% endif %}
-      <dl class="defect-mini-facts">
-        <dt>{% tr "Auftragsstatus" %}</dt><dd>{{ current.assignmentStatus|ui_default:"Nicht zugewiesen"|ui }}</dd>
-        <dt>{% tr "Zuständige Person" %}</dt><dd>{% if saved_assigned_name %}{{ saved_assigned_name|ui }}{% else %}{{ assigned_name|ui_default:"Nicht zugewiesen" }}{% endif %}</dd>
-        {% if current.dateAssignmentCreated %}<dt>{% tr "Zugewiesen am" %}</dt><dd>{{ current.dateAssignmentCreated|date:"d.m.Y H:i" }}</dd>{% endif %}
-        {% if current.dateAssignmentAccepted %}<dt>{% tr "Angenommen am" %}</dt><dd>{{ current.dateAssignmentAccepted|date:"d.m.Y H:i" }}</dd>{% endif %}
-        {% if current.dateAssignmentRejected %}<dt>{% tr "Abgelehnt am" %}</dt><dd>{{ current.dateAssignmentRejected|date:"d.m.Y H:i" }}</dd>{% endif %}
-        {% if current.assignmentComment %}<dt>{% tr "Bemerkung zum Auftrag" %}</dt><dd>{{ current.assignmentComment }}</dd>{% endif %}
-      </dl>
+      {% if readonly %}
+      <dl class="defect-mini-facts"><dt>{% tr "Verantwortliche Person" %}</dt><dd>{{ saved_assigned_name|ui_default:"Nicht zugewiesen" }}</dd></dl>
+      {% else %}
+      <p class="defect-saved-assignee" data-saved-assignee {% if current.responsibleUserFid == defect.responsibleUserFid and current.defectsResponsibleBodyId == defect.defectsResponsibleBodyId %}hidden{% endif %}>
+        {% tr "Gespeicherte Zuweisung:" %} <strong>{% if current.defectsResponsibleBodyId == 1 %}{% tr "Revier" %}{% elif current.defectsResponsibleBodyId == 2 %}{% tr "Spielplatzverantwortlicher" %}{% elif current.defectsResponsibleBodyId == 3 %}{% tr "Projektleiter" %}{% else %}{% tr "Keine Angabe" %}{% endif %} · {{ saved_assigned_name|ui_default:"Nicht zugewiesen" }}</strong>
+      </p>
+      {% endif %}
+      {% if current.assignmentComment %}{% if readonly or not can_respond %}<p class="muted">{% tr "Bemerkung zum Auftrag" %}: {{ current.assignmentComment }}</p>{% endif %}{% endif %}
   {% if can_respond and not readonly %}<section class="defect-subsection" aria-labelledby="defect-decision-title">
     <h3 id="defect-decision-title">{% tr "Eigene Zuweisung beantworten" %}</h3>
     <form data-defect-independent method="post" action="{{ prefix }}/defect/">
@@ -104,18 +120,19 @@
       <div class="defect-actions"><button type="submit" name="action" value="accept">{% tr "Auftrag annehmen" %}</button><button type="submit" name="action" value="reject" class="secondary-button">{% tr "Auftrag ablehnen" %}</button></div>
     </form>
   </section>{% endif %}
-  <section class="defect-subsection" aria-labelledby="defect-mail-title"><h3 id="defect-mail-title">{% tr "Infomail" %}</h3>
+  <section class="defect-subsection" aria-labelledby="defect-mail-title"><h3 id="defect-mail-title">{% tr "Benachrichtigung" %}</h3>
     {% if defect.infoMailSentAt %}<p>{% tr "Letzter Versand:" %} {{ defect.infoMailSentAt|date:"d.m.Y H:i" }}{% if defect.infoMailRecipientName %} · {{ defect.infoMailRecipientName }}{% endif %}</p>{% else %}<p class="muted">{% tr "Noch keine Infomail versendet." %}</p>{% endif %}
-    {% if not readonly %}<form data-defect-independent method="post" action="{{ prefix }}/defect/"><input type="hidden" name="tid" value="{{ tid }}">
-      <button type="submit" name="action" value="mail" class="secondary-button" {% if current.responsibleUserFid < 1 %}disabled{% endif %}>{% tr "Infomail senden" %}</button>
+    {% if not readonly %}<p class="muted">{% if current.responsibleUserFid > 0 %}{% tr "Empfänger:" %} {{ saved_assigned_name|default:assigned_name }}{% else %}{% tr "Bitte weisen Sie dem Mangel zuerst eine zuständige Person zu und speichern Sie die Änderung." %}{% endif %}</p>
+    <form data-defect-independent method="post" action="{{ prefix }}/defect/"><input type="hidden" name="tid" value="{{ tid }}">
+      <button type="submit" name="action" value="mail" class="secondary-button" {% if current.responsibleUserFid < 1 %}disabled{% endif %}>{% tr "Zuständige Person informieren" %}</button>
     </form>
     {% include "defect_mail_error.html" %}
     <p class="muted">{% tr "Die Infomail wird an die aktuell zugewiesene Person gesendet. Nicht gespeicherte Änderungen werden dabei nicht übernommen." %}</p>
-    <p class="muted">{% if current.responsibleUserFid > 0 %}{% tr "Empfänger:" %} {{ saved_assigned_name|default:assigned_name }}{% else %}{% tr "Bitte weisen Sie dem Mangel zuerst eine zuständige Person zu und speichern Sie die Änderung." %}{% endif %}</p>{% endif %}
+    {% endif %}
   </section>
     </section>
     <section class="defect-section defect-completion-workflow" aria-labelledby="defect-completion-title">
-      <h2 id="defect-completion-title">{% tr "Mangel erledigen" %}</h2>
+      <h2 id="defect-completion-title">{% tr "Mangelbeseitigung" %}</h2>
       <div class="defect-completion-grid">
         <div>
           {% if not readonly %}
@@ -152,27 +169,43 @@
       </div>
     </section>
     <details class="defect-section defect-history">
-      <summary>{% tr "Verlauf und Metadaten" %}{% if defect.assignmentHistory %} ({{ defect.assignmentHistory|length }}){% endif %}</summary>
-      <dl class="defect-mini-facts">
-        <dt>{% tr "Mangel-Nummer" %} (TID)</dt><dd>{{ tid }}</dd>
-        <dt>{% tr "Spielgerät-FID" %}</dt><dd>{{ defect.playdeviceFid }}</dd>
-        <dt>{% tr "Erfasst am" %}</dt><dd>{{ defect.dateCreation|date:"d.m.Y"|default:"–" }}</dd>
-        <dt>{% tr "Erfasst durch" %}</dt><dd>{{ defect.createdByName|default:"–" }}</dd>
-      </dl>
-  {% if defect.assignmentHistory %}<h3>{% tr "Zuweisungshistorie (" %}{{ defect.assignmentHistory|length }})</h3>
-    <ol>{% for history in defect.assignmentHistory %}<li><strong>{{ history.changedAt|date:"d.m.Y H:i"|default:"–" }}</strong> · {{ history.previousUserName|ui_default:"Nicht zugewiesen" }} → {{ history.newUserName|ui_default:"Nicht zugewiesen" }}{% if history.changedByName %} {% tr "· durch" %} {{ history.changedByName }}{% endif %}</li>{% endfor %}</ol>
-  {% endif %}
-
+      <summary>{% tr "Verlauf" %}{% if defect_events %} ({{ defect_events|length }}){% endif %}</summary>
+      {% if defect_events %}
+      <p class="muted">{% tr "Dokumentierte Ereignisse; ältere Angaben können fehlen." %}</p>
+      <ol class="defect-timeline">
+        {% for event in defect_events %}
+        <li class="defect-timeline-event" data-event-kind="{{ event.kind }}">
+          <span class="defect-timeline-marker" aria-hidden="true">{% if event.kind == "accepted" or event.kind == "done" %}✓{% elif event.kind == "rejected" %}×{% elif event.kind == "assignment" or event.kind == "assigned" %}→{% elif event.kind == "mail" %}✉{% else %}·{% endif %}</span>
+          <div class="defect-timeline-content">
+            <strong>{{ event.label|ui }}</strong>
+            {% if event.kind == "assignment" %}<p>{{ event.previous|ui_default:"Nicht zugewiesen" }} → {{ event.new|ui_default:"Nicht zugewiesen" }}</p>{% endif %}
+            {% if event.recipient %}<p>{% tr "Empfänger:" %} {{ event.recipient }}</p>{% endif %}
+            <p class="muted">{% if event.when %}<time datetime="{{ event.when|date:'c' }}">{% if event.has_time %}{{ event.when|date:"d.m.Y H:i" }}{% else %}{{ event.when|date:"d.m.Y" }}{% endif %}</time>{% else %}{% tr "Datum unbekannt" %}{% endif %}{% if event.actor %} · {% tr "Durch" %} {{ event.actor }}{% endif %}</p>
+          </div>
+        </li>
+        {% endfor %}
+      </ol>
+      {% else %}<p class="muted">{% tr "Keine dokumentierten Ereignisse vorhanden." %}</p>{% endif %}
+      <details class="defect-history-meta">
+        <summary>{% tr "Metadaten" %}</summary>
+        <dl class="defect-mini-facts">
+          <dt>{% tr "Mangel-Nummer" %} (TID)</dt><dd>{{ tid }}</dd>
+          <dt>{% tr "Spielgerät-FID" %}</dt><dd>{{ defect.playdeviceFid }}</dd>
+          <dt>{% tr "Erfasst am" %}</dt><dd>{{ current.dateCreation|date:"d.m.Y"|default:"–" }}</dd>
+          <dt>{% tr "Erfasst durch" %}</dt><dd>{{ current.createdByName|default:"–" }}</dd>
+        </dl>
+      </details>
     </details>
   </div>
   {% if not readonly %}
   <div class="defect-save-bar" data-defect-save-bar
-       data-clean="{% tr "Keine ungespeicherten Änderungen." %}"
-       data-dirty="{% tr "Ungespeicherte Änderungen." %}"
+       data-clean="{% tr "Mängeldaten gespeichert." %}"
+       data-clean-button="{% tr "Speichern" %}"
+       data-dirty-button="{% tr "Änderungen speichern" %}"
+       data-dirty="{% tr "Ungespeicherte Mängeldaten." %}"
        data-blocked="{% tr "Bitte zuerst die Änderungen speichern oder rückgängig machen." %}">
     <div class="defect-save-copy">
-      <p role="status" aria-live="polite" tabindex="-1" data-defect-save-status>{% tr "Mängeldaten speichern" %}</p>
-      <p class="muted">{% tr "Fotos, Auftragsantwort und Infomail sind separate Aktionen." %}</p>
+      <span class="defect-save-indicator" aria-hidden="true"></span><p role="status" aria-live="polite" tabindex="-1" data-defect-save-status>{% tr "Mängeldaten speichern" %}</p>
     </div>
     <button form="defect-edit" type="submit" name="action" value="save">{% tr "Änderungen speichern" %}</button>
   </div>

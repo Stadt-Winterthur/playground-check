@@ -4,6 +4,7 @@ No real database, credentials, mail, WMS or production web requests are used.
 Run from responsive.cjs, not as a deployed application.
 """
 import os
+from datetime import date, datetime
 from pathlib import Path
 import shutil
 import tempfile
@@ -16,6 +17,7 @@ django.setup()
 from django.test import RequestFactory
 from playground_check.django_project import python_ui as ui,python_ui_workflows as wf
 from playground_check import domain_support,user_repository
+from playground_check.django_project.defect_forms import defect_detail_presentation
 
 USER={'fid':17,'role':'administrator','mailAddress':'anna@example.org','firstName':'Anna','lastName':'Muster'}
 KIND='Visuelle Inspektion (VI)'
@@ -56,12 +58,18 @@ def build(root):
     render('assigned','assigned.html',{'rows':[{'name':PAYLOAD['name']}],'inspection_mode':True,'inspection_types':[KIND]})
     defect = {'playdeviceFid':42,'defectDescription':'Schraube locker','priority':3,
               'defectsResponsibleBodyId':1,'responsibleUserFid':17,'assignmentStatus':'zugewiesen',
-              'done':False,'device_context':{'device_fid':42,'playground_name':'Musterpark','device_type':'Klettergerät'}}
+              'done':False,'dateCreation':date(2023,1,24),
+              'dateAssignmentCreated':datetime(2026,9,23,9,14),
+              'assignmentHistory':[{'changedAt':datetime(2026,9,23,9,14),'previousUserFid':18,
+                                    'previousUserName':'Peter Beispiel','newUserFid':17,'newUserName':'Anna Muster',
+                                    'changedByName':'BesondersLangeVerantwortlichePersonOhneLeerzeichen'}],
+              'device_context':{'device_fid':42,'playground_name':'Musterpark','device_type':'Klettergerät'}}
     defect_ctx = {'tid':321,'defect':defect,'saved_defect':defect,'record_version':'7',
                   'photo_count_before':0,'photo_count_after':0,
                   'users':[{'fid':17,'first_name':'Anna','last_name':'Muster'},
                            {'fid':18,'first_name':'Peter','last_name':'Beispiel'}],
-                  'assigned_name':'Anna Muster','can_respond':True}
+                  'assigned_name':'Anna Muster','saved_assigned_name':'Anna Muster','can_respond':True,
+                  **defect_detail_presentation(defect, True)}
     render('defect','defect_detail.html',defect_ctx)
     for lang in ('de','fr','it','rm','en'):
         render('defect-'+lang,'defect_detail.html',{**defect_ctx,'user':{**USER,'uiLanguage':lang}})
